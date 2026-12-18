@@ -183,7 +183,7 @@ async function run() {
         b.set(D(where, id), clean({ ...d, at })); if (edit && !same) b.delete(D(edit.where, id)); await b.commit();
       }
       const late = where === 'posts' && !page && d.when && new Date(d.when) > new Date(); window.Store.set('writing', null); fresh(); await loadPosts(); items(); tab('items');
-      say(page ? 'Saved. Visitors see your version within about 5 minutes.' : where === 'drafts' ? 'Draft saved. Only you can see it.' : late ? 'Scheduled. It appears on the site at the time you chose.' : 'Published. It is live on the site now.', true);
+      say(page ? 'Saved. Visitors see your version within about 5 minutes.' : where === 'drafts' ? 'Draft saved. Only you can see it.' : late ? 'Scheduled. It appears on the site at the time you chose.' : 'Published. It is live on the site now. Its own page for Google follows within an hour or so.', true);
     } catch { say('That was not saved. Check your internet and try again. Your text is still here.'); }
     $('#publish').disabled = $('#draft').disabled = false;
   }

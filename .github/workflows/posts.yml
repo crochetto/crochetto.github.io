@@ -1,0 +1,27 @@
+# Once an hour: gives each published post a page of its own and updates the sitemap. Free on public repositories.
+name: Publish posts
+on:
+  schedule: [{ cron: '23 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write, pages: write, actions: write }
+concurrency: posts
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_posts.py && python3 tools/build.py && python3 tools/ping.py
+      - name: Save changes and refresh the site
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git config user.name "Crochetto"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -qm "Update posts"; git push
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+      - name: Check that the website answers   # GitHub emails the owner when this step fails
+        run: for p in "" patterns.html posts/index.json; do curl -fsS --retry 4 --retry-delay 15 --retry-all-errors -o /dev/null "https://crochetto.github.io/$p"; done
+      - name: Keep this schedule switched on
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/posts.yml/enable"

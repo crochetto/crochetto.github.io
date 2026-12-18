@@ -1,0 +1,100 @@
+/* Sign up, sign in and the contact form. Passwords go straight to Firebase Authentication; this site never stores them. */
+const cfg = window.CROCHETTO.firebase, V = './firebase/';
+const $ = s => document.querySelector(s);
+const say = (el, text, ok) => { el.textContent = text; el.className = 'status ' + (ok ? 'ok' : 'bad'); };
+const MSG = {
+  'auth/invalid-credential': 'That name and password do not match. Check both and try again.',
+  'auth/email-already-in-use': 'We could not create that account. If you already have one, sign in or reset your password.',
+  'auth/weak-password': 'Choose a longer password, at least 10 characters.',
+  'auth/password-does-not-meet-requirements': 'Choose a longer password, at least 10 characters.',
+  'auth/invalid-email': 'That email address looks incomplete.',
+  'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for Crochetto and try again.',
+  'auth/network-request-failed': 'No connection to the sign-in service. Check your internet and try again.',
+  'auth/requires-recent-login': 'For your safety, sign out, sign in again, then delete the account.'
+};
+// Fans may sign up with a username instead of an email. Firebase needs an address, so a username gets one that can never receive mail.
+const FAN = '@fans.crochetto.invalid';
+const isMail = v => v.includes('@'), okName = v => /^[a-z0-9_]{3,20}$/.test(v), RESERVED = ['admin', 'administrator', 'owner', 'support', 'moderator'];
+const why = e => MSG[e.code] || 'That did not work. Try again in a moment.';
+
+const signin = $('#signin'), contact = $('#contact');
+if (window.top !== window.self && signin && cfg) { document.body.textContent = 'Open Crochetto in its own tab to sign in.'; throw new Error('framed'); }
+
+if (!cfg) {
+  document.querySelectorAll('[data-soon]').forEach(n => { n.hidden = false; });
+  document.querySelectorAll('[data-live] button, [data-live] input, [data-live] textarea, [data-live] select').forEach(n => { n.disabled = true; });
+  if (signin) local();
+} else start().catch(() => document.querySelectorAll('.status').forEach(s => say(s, 'The sign-in service did not load. Check your internet, then reload the page.')));
+
+function list(el) {
+  const ids = window.Store.get('saved', []), all = window.PATTERNS; el.replaceChildren();
+  if (!ids.length) { const li = document.createElement('li'); li.textContent = 'Nothing saved yet. Turn over a pattern card and press Save pattern.'; el.append(li); }
+  ids.filter(i => all[i]).forEach(i => { const li = document.createElement('li'), a = document.createElement('a'); a.href = 'patterns/' + i + '.html'; a.textContent = all[i]; li.append(a); el.append(li); });
+}
+function local() { list($('#saved')); }
+
+async function start() {
+  const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+  const app = initializeApp(cfg), db = F.getFirestore(app);
+
+  if (contact) contact.addEventListener('submit', async e => {
+    e.preventDefault(); const st = $('#contact .status'), d = new FormData(contact), btn = contact.querySelector('button');
+    if (d.get('website')) return;                                   // filled only by robots
+    const last = window.Store.get('sent', 0); if (Date.now() - last < 60000) return say(st, 'Your last message just went. Wait a minute before sending another.');
+    btn.disabled = true;
+    try {
+      await F.addDoc(F.collection(db, 'messages'), { name: d.get('name').trim(), email: d.get('email').trim(), topic: d.get('topic'), text: d.get('text').trim(), at: F.serverTimestamp() });
+      window.Store.set('sent', Date.now()); contact.reset(); say(st, 'Message sent. We will answer by email.', true);
+    } catch { say(st, 'The message was not sent. Try again, or comment on our YouTube channel.'); }
+    btn.disabled = false;
+  });
+  if (!signin) return;
+
+  const auth = A.getAuth(app), st = $('#auth-status'), mode = { up: false };
+  const setMode = up => { mode.up = up; $('#auth-title').textContent = up ? 'Create your account' : 'Sign in'; $('#go').textContent = up ? 'Create account' : 'Sign in'; $('#swap').textContent = up ? 'I already have an account' : 'Create an account'; $('#pw').autocomplete = up ? 'new-password' : 'current-password'; $('#hint').hidden = !up; $('#agree-row').hidden = !up; $('#agree').required = up; st.textContent = ''; };
+  $('#swap').onclick = () => setMode(!mode.up); setMode(location.hash !== '#sign-in');
+  signin.onsubmit = async e => {
+    e.preventDefault(); const typed = $('#mail').value.trim(), pw = $('#pw').value, fan = !isMail(typed), low = typed.toLowerCase(), mail = fan ? low + FAN : typed;
+    if (fan && !okName(low)) return say(st, 'Usernames are 3 to 20 letters, numbers or underscores, with no spaces.');
+    if (fan && mode.up && RESERVED.includes(low)) return say(st, 'That username is taken. Try another.');
+    if (mode.up && pw.length < 10) return say(st, MSG['auth/weak-password']);
+    $('#go').disabled = true;
+    try {
+      if (mode.up) { const c = await A.createUserWithEmailAndPassword(auth, mail, pw);
+        if (fan) say($('#me-status'), 'Account created. Keep your password somewhere safe: without an email, we cannot reset it.', true);
+        else { await A.sendEmailVerification(c.user); say($('#me-status'), 'Account created. Open the link we emailed you to confirm your address.', true); } }
+      else await A.signInWithEmailAndPassword(auth, mail, pw);
+      signin.reset();
+    } catch (x) { say(st, fan && x.code === 'auth/email-already-in-use' ? 'That username is taken. Try another.' : why(x)); }
+    $('#go').disabled = false;
+  };
+  $('#google').onclick = async () => { try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); } catch (x) { if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') say(st, why(x)); } };
+  $('#forgot').onclick = async () => {
+    const m = $('#mail').value.trim(); if (!isMail(m)) return say(st, 'Type the email address of your account first. Accounts with only a username cannot be reset.');
+    try { await A.sendPasswordResetEmail(auth, m); } catch (x) { if (x.code === 'auth/invalid-email' || x.code === 'auth/too-many-requests') return say(st, why(x)); }
+    say(st, 'If that address has an account, a reset link is on its way.', true);
+  };
+  $('#out').onclick = () => A.signOut(auth);
+  $('#delete').onclick = () => { $('#sure').hidden = false; };
+  $('#really').onclick = async () => {
+    const u = auth.currentUser;
+    if (Date.now() - new Date(u.metadata.lastSignInTime) > 4 * 60000) return say($('#me-status'), MSG['auth/requires-recent-login']);
+    try { await F.deleteDoc(F.doc(db, 'users', u.uid)); await A.deleteUser(u); } catch (x) { say($('#me-status'), why(x)); }
+  };
+
+  let ref = null;
+  const read = () => ({ saved: window.Store.get('saved', []).slice(0, 200), rows: window.Store.get('rows', {}) });
+  addEventListener('crochetto:changed', () => { if (ref) F.setDoc(ref, read()); });
+  A.onAuthStateChanged(auth, async u => {
+    $('#guest').hidden = !!u; $('#member').hidden = !u; $('#sure').hidden = true; ref = null; if (!u) return;
+    $('#who').textContent = u.displayName || u.email.replace(FAN, ''); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
+    try {
+      ref = F.doc(db, 'users', u.uid);
+      const snap = await F.getDoc(ref), mine = read(), far = snap.exists() ? snap.data() : { saved: [], rows: {} };
+      const rows = { ...far.rows }; for (const k in mine.rows) rows[k] = [...new Set([...(rows[k] || []), ...mine.rows[k]])];
+      window.Store.set('saved', [...new Set([...far.saved, ...mine.saved])]); window.Store.set('rows', rows);
+      await F.setDoc(ref, read()); list($('#saved')); dispatchEvent(new Event('crochetto:synced'));
+    } catch { say($('#me-status'), 'You are signed in, but your saved patterns could not be loaded. Reload to try again.'); }
+  });
+}

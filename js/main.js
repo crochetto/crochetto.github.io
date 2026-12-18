@@ -1,0 +1,135 @@
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const root = document.documentElement.dataset.root || '';
+  const cfg = window.CROCHETTO || {};
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('crochetto:' + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('crochetto:' + k, JSON.stringify(v)); } catch { /* private window */ } }
+  };
+  window.Store = store;
+
+  if (cfg.google) $$('[data-google]').forEach(n => { n.hidden = false; });
+
+  // menu
+  const menu = $('.menu'), nav = $('.top nav');
+  menu.addEventListener('click', () => { const o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { menu.click(); menu.focus(); } });
+
+  // cards that turn over
+  $$('.flip').forEach(f => {
+    const front = $('.front', f), back = $('.back', f), close = $('.close', f);
+    const set = on => {
+      f.classList.toggle('on', on); front.inert = on; back.inert = !on;
+      (on ? close : front).focus({ preventScroll: true });
+    };
+    back.inert = true;
+    front.addEventListener('click', () => set(true));
+    close.addEventListener('click', () => set(false));
+    f.addEventListener('keydown', e => { if (e.key === 'Escape' && f.classList.contains('on')) set(false); });
+  });
+
+  // filters
+  $$('.filters button').forEach(b => b.addEventListener('click', () => {
+    $$('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $$('.cards [data-kind]').forEach(li => { li.hidden = b.dataset.f !== 'all' && li.dataset.kind !== b.dataset.f; });
+  }));
+
+  // saved patterns
+  const changed = () => dispatchEvent(new CustomEvent('crochetto:changed'));
+  const paintSave = () => { const s = store.get('saved', []); $$('[data-save]').forEach(b => { const on = s.includes(b.dataset.save); b.textContent = on ? 'Saved' : 'Save pattern'; b.setAttribute('aria-pressed', on); }); };
+  $$('[data-save]').forEach(b => b.addEventListener('click', () => {
+    let s = store.get('saved', []); const id = b.dataset.save;
+    s = s.includes(id) ? s.filter(x => x !== id) : [...s, id];
+    store.set('saved', s); paintSave(); changed();
+  }));
+  paintSave(); addEventListener('crochetto:synced', () => { paintSave(); paintRows(); });
+
+  // tick off rows
+  const sheet = $('[data-pattern]'), boxes = $$('.steps input');
+  function paintRows() {
+    if (!sheet) return;
+    const done = store.get('rows', {})[sheet.dataset.pattern] || [];
+    boxes.forEach((b, i) => { b.checked = done.includes(i); });
+    progress();
+  }
+  function progress() { const n = boxes.filter(b => b.checked).length; $('#done').textContent = n + ' of ' + boxes.length + ' steps done'; $('.bar i').style.width = n / boxes.length * 100 + '%'; }
+  if (sheet) {
+    const save = () => { const all = store.get('rows', {}); all[sheet.dataset.pattern] = boxes.map((b, i) => b.checked ? i : -1).filter(i => i >= 0); store.set('rows', all); progress(); changed(); };
+    boxes.forEach(b => b.addEventListener('change', save));
+    $('#restart').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); save(); });
+    $('#print').addEventListener('click', () => print());
+    paintRows();
+  }
+
+  // video loads only when someone presses play
+  $$('.video button').forEach(b => b.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.id + '?autoplay=1&rel=0';
+    f.title = b.dataset.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    b.parentNode.replaceChildren(f);
+  }));
+
+  // the hero crochets itself, bottom row first
+  const hero = $('#hero-fabric');
+  if (hero) {
+    const rows = Fabric.decode(Mascot.rows), pal = [...Mascot.palette, '#8e1f2b', '#831b27'], n = rows.length;
+    let timer, width = 0;
+    const work = animate => {
+      cancelAnimationFrame(timer);
+      const box = hero.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), phone = box.width <= 860;
+      width = box.width; hero.width = box.width * dpr; hero.height = box.height * dpr;
+      const s = Math.max(3, Math.round((phone ? Math.min(340, box.width - 30) : Math.min(box.height - 50, box.width * .43)) / n * dpr));
+      const C = Math.ceil(hero.width / s) + 1, R = Math.ceil(hero.height / s) + 1;
+      const content = Math.min(1200, box.width - 40), right = (box.width + content) / 2 * dpr;
+      const ox = phone ? Math.round((C - n) / 2) : Math.round(right / s - n), oy = phone ? Math.round(24 * dpr / s) : Math.round((R - n) / 2);
+      const x = hero.getContext('2d'); x.fillStyle = '#5c131b'; x.fillRect(0, 0, hero.width, hero.height);
+      const grid = [];
+      for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) { const v = rows[r - oy] && rows[r - oy][c - ox]; l.push(v == null || v < 0 ? (r % 8 < 4 ? 12 : 13) : v); } grid.push(l); }
+      let r = R - 1;
+      const step = () => { for (let k = 0; k < 2 && r >= 0; k++, r--) Fabric.drawRow(x, grid[r], r, pal, s, 0, 0); if (r >= 0) timer = requestAnimationFrame(step); };
+      if (animate) step(); else while (r >= 0) Fabric.drawRow(x, grid[r], r--, pal, s, 0, 0);
+    };
+    work(!matchMedia('(prefers-reduced-motion:reduce)').matches);
+    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (Math.abs(hero.parentNode.clientWidth - width) > 2) work(false); }, 150); });
+  }
+  // half picture, half stitches
+  const demo = $('#demo-flat');
+  if (demo) {
+    const rows = Fabric.decode(Mascot.rows), h = rows.length / 2, cut = (a, b) => rows.map(r => r.slice(a, b).map(v => v < 0 ? 3 : v));
+    const a = cut(0, h), b = cut(h), s = 10;
+    for (const [c, g, st] of [[demo, a, 0], [$('#demo-stitch'), b, 1]]) {
+      c.width = h * s; c.height = rows.length * s * .89; const x = c.getContext('2d'), y0 = -rows.length * s * .04;
+      if (st) Fabric.draw(x, g, Mascot.palette, s, 0, y0);
+      else g.forEach((r, y) => r.forEach((v, i) => { x.fillStyle = Mascot.palette[v]; x.fillRect(i * s, y * s + y0, s - 1, s - 1); }));
+    }
+  }
+
+  // ads: only when switched on in the settings
+  if (cfg.adsense) $$('.ad').forEach(a => {
+    a.hidden = false; const i = document.createElement('ins');
+    i.className = 'adsbygoogle'; i.style.display = 'block'; i.dataset.adClient = cfg.adsense; i.dataset.adFormat = 'auto'; i.dataset.fullWidthResponsive = 'true';
+    if (a.dataset.slot) i.dataset.adSlot = a.dataset.slot;
+    a.append(i); try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch { /* blocked */ }
+  });
+
+  // ad-blocker note
+  const dlg = $('#adnote');
+  async function blocked() {
+    const bait = document.createElement('div'); bait.className = 'adsbox ad-banner pub_300x250 text-ad';
+    bait.style.cssText = 'position:absolute;left:-999px;width:10px;height:10px'; bait.textContent = '\u00a0'; document.body.append(bait);
+    await new Promise(r => setTimeout(r, 250));
+    const hid = !bait.offsetHeight || getComputedStyle(bait).display === 'none'; bait.remove();
+    if (hid) return true;
+    return new Promise(r => { const s = document.createElement('script'); s.src = root + 'ads/adsbygoogle.js'; s.onload = () => r(false); s.onerror = () => r(navigator.onLine); document.head.append(s); });
+  }
+  if (dlg && cfg.adblock !== 'off') {
+    const strict = cfg.adblock === 'strict', week = 6048e5;
+    $('#ad-later').hidden = strict;
+    dlg.addEventListener('cancel', e => { if (strict) e.preventDefault(); });
+    $('#ad-later').addEventListener('click', () => { store.set('adnote', Date.now()); dlg.close(); });
+    $('#ad-reload').addEventListener('click', () => location.reload());
+    blocked().then(b => { if (b && (strict || Date.now() - store.get('adnote', 0) > week)) dlg.showModal(); });
+  }
+})();

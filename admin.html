@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-root="">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Crochetto</title>
+<meta name="description" content="Owner dashboard.">
+<meta name="robots" content="noindex">
+<meta property="og:site_name" content="Crochetto"><meta property="og:type" content="website"><meta property="og:title" content="Dashboard | Crochetto"><meta property="og:description" content="Owner dashboard."><meta property="og:url" content="https://crochetto.github.io/admin.html"><meta property="og:image" content="https://crochetto.github.io/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8e1f2b">
+<link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=d87d116d">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" alt="" width="50" height="50">Crochetto</a>
+<button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Main"><a href="patterns.html">Patterns</a><a href="stitches.html">Stitches</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a><a href="about.html">About us</a><a href="contact.html">Contact us</a><a class="btn" href="account.html">Join or sign in</a></nav></div></header>
+<main id="main">
+<section class="page"><div class="wrap">
+<div id="setup" class="panel text"><h1>Dashboard</h1><p class="note">Almost ready. The dashboard opens once Firebase is connected to the site.</p></div>
+<div id="gate" class="panel text" hidden><h1>Dashboard</h1><p>This page is for the owner of Crochetto.</p><div data-google hidden style="margin-bottom:24px"><button class="btn line" type="button" id="enter">Sign in with Google</button></div><form id="gate-form"><div class="f"><label class="l" for="gate-name">Username or email</label><input type="text" id="gate-name" autocomplete="username" autocapitalize="none" required></div><div class="f"><label class="l" for="gate-pw">Password</label><input type="password" id="gate-pw" autocomplete="current-password" required></div><button class="btn" type="submit">Sign in</button></form><p class="status bad" id="gate-status" role="status"></p></div>
+<div id="denied" class="panel text" hidden><h1>Not an owner account</h1><p>This account cannot publish. If you own the site, add this user ID to the admins list in Firebase:</p><p><code id="uid" style="overflow-wrap:anywhere;font-size:1.1rem"></code></p><button class="btn leave" type="button">Sign out</button></div>
+<div id="desk" hidden><div class="head"><h1 style="margin:0;font-size:2.6rem">Dashboard</h1><div class="row"><button class="btn" type="button" id="new">New post</button><button class="btn line leave" type="button">Sign out</button></div></div>
+<div class="filters" role="group" aria-label="Section"><button type="button" data-tab="write" aria-pressed="true">Write</button><button type="button" data-tab="items" aria-pressed="false">Posts and videos</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button></div><p class="status" id="ad-status" role="status" style="margin:0 0 14px"></p>
+<div id="t-write" class="split" style="align-items:start"><form class="panel" id="write-form"><h2 id="write-title" style="font-size:1.7rem;overflow-wrap:anywhere">New post</h2><div class="filters" role="group" aria-label="Type" style="margin-bottom:18px"><button type="button" data-kindset="post" aria-pressed="true">Post</button><button type="button" data-kindset="video" aria-pressed="false">YouTube video</button></div>
+<div class="f"><label class="l" for="title">Title</label><input type="text" id="title" maxlength="140"></div><div class="f" id="link-row" hidden><label class="l" for="link">YouTube link</label><input type="text" id="link" inputmode="url" placeholder="https://youtu.be/..."></div><div class="f"><label class="l" for="pic" id="pic-label">Picture (optional)</label><input type="file" id="pic" accept="image/*" style="max-width:100%"> <button class="btn line" type="button" id="pic-off" hidden style="margin-top:10px">Remove picture</button></div>
+<div class="f"><label class="l" for="body">Text</label><textarea id="body" maxlength="60000" style="min-height:260px"></textarea><small>Leave an empty line between paragraphs. Start a line with ## for a heading, or with - for a list. Links work on their own.</small></div><div class="row"><button class="btn" type="submit" id="publish">Publish</button><button class="btn line" type="button" id="draft">Save draft</button></div></form><div class="panel"><p style="color:var(--soft)">Preview</p><div id="preview"></div></div></div>
+<div id="t-items" class="panel" hidden><ul class="items" id="item-list"></ul></div><div id="t-mail" class="panel" hidden><ul class="items" id="mail-list"></ul></div></div></div></section></main>
+<footer><div class="wrap"><div class="cols">
+<div><a class="brand" href="index.html"><img src="img/logo.png" alt="" width="50" height="50">Crochetto</a><p style="margin-top:14px">Free crochet patterns, clear stitch lessons, and a tool that turns your pictures into stitches.</p></div>
+<div><h2>Make</h2><a href="patterns.html">Patterns</a><a href="stitches.html">Stitches</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a></div>
+<div><h2>Follow</h2><a href="https://www.youtube.com/@learncrochetto" rel="noopener">YouTube</a><a href="https://www.pinterest.com/crochettoworld/" rel="noopener">Pinterest</a><a href="account.html">Your account</a></div>
+<div><h2>Crochetto</h2><a href="about.html">About us</a><a href="contact.html">Contact us</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
+</div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
+<dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.png" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
+<script src="js/config.js?v=d87d116d"></script><script src="js/main.js?v=d87d116d"></script><script type="module" src="js/admin.js?v=d87d116d"></script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+{
+ "button-eye-kitty": {
+  "name": "Button-eye kitty",
+  "kind": "Toys",
+  "line": "A round little head with brass button eyes",
+  "level": "Easy",
+  "time": "2 hours",
+  "size": "About 4.5 cm wide",
+  "hook": "2.5 mm",
+  "yarn": "Light (DK), 12 g",
+  "desc": "Our mascot as a pocket-size charm. One ball, two ears and two buttons. Hang it on a bag or your keys.",
+  "need": [
+   "Cream light (DK) yarn, about 12 g",
+   "A little burgundy yarn for the nose and inner ears",
+   "2.5 mm hook",
+   "Two flat buttons, about 10 mm",
+   "Stuffing, stitch marker, yarn needle"
+  ],
+  "uses": "Magic ring, single crochet (sc), increase (inc), decrease (dec)",
+  "how": "Work in a spiral without joining. Put a marker in the first stitch of each round and move it up as you go. The number in brackets is the stitch count.",
+  "parts": [
+   {
+    "t": "Head",
+    "r": [
+     [
+      "Round 1",
+      "6 sc in a magic ring. (6)"
+     ],
+     [
+      "Round 2",
+      "inc in each st. (12)"
+     ],
+     [
+      "Round 3",
+      "(sc in next st, inc) 6 times. (18)"
+     ],
+     [
+      "Round 4",
+      "(sc in next 2 sts, inc) 6 times. (24)"
+     ],
+     [
+      "Rounds 5 to 8",
+      "sc in each st. (24)"
+     ],
+     [
+      "Round 9",
+      "(sc in next 2 sts, dec) 6 times. (18)"
+     ],
+     [
+      "Round 10",
+      "(sc in next st, dec) 6 times. (12) Sew on the eyes now, then stuff firmly."
+     ],
+     [
+      "Round 11",
+      "dec 6 times. (6) Cut the yarn, weave it through the last 6 sts and pull closed."
+     ]
+    ]
+   },
+   {
+    "t": "Ears, make 2",
+    "n": "Worked flat. Leave a long tail for sewing.",
+    "r": [
+     [
+      "Row 1",
+      "ch 2, 2 sc in the second ch from the hook. (2)"
+     ],
+     [
+      "Row 2",
+      "ch 1, turn, inc in each st. (4)"
+     ],
+     [
+      "Row 3",
+      "ch 1, turn, inc, sc in next 2 sts, inc. (6) Cut the yarn."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Sew the buttons between rounds 6 and 7, with about 4 stitches between them.",
+   "Stitch a small burgundy nose, then two short curves for the mouth.",
+   "Sew each ear over rounds 3 to 5 and add one burgundy stitch inside.",
+   "Thread a 10 cm loop of yarn through the top."
+  ],
+  "safe": "Not for children under three if you use buttons, a keyring or beads. Embroider the details with yarn instead."
+ },
+ "ribbon-bow": {
+  "name": "Ribbon bow",
+  "kind": "Wear",
+  "line": "A soft burgundy bow for hair, bags and gifts",
+  "level": "First project",
+  "time": "45 minutes",
+  "size": "About 14 cm wide",
+  "hook": "5 mm",
+  "yarn": "Medium, 20 g",
+  "desc": "If you can make a rectangle, you can make this bow. It pinches in the middle and hides its own ends.",
+  "need": [
+   "Burgundy medium (worsted) yarn, about 20 g",
+   "5 mm hook",
+   "Hair clip, safety pin or ribbon",
+   "Yarn needle and scissors"
+  ],
+  "uses": "Chain (ch), single crochet (sc)",
+  "how": "Work back and forth, turning at the end of each row. The number in brackets is the stitch count.",
+  "parts": [
+   {
+    "t": "Bow",
+    "r": [
+     [
+      "Row 1",
+      "ch 21, sc in the second ch from the hook and in each ch across. (20)"
+     ],
+     [
+      "Rows 2 to 10",
+      "ch 1, turn, sc in each st. (20) Cut the yarn and weave in the ends."
+     ]
+    ]
+   },
+   {
+    "t": "Middle band",
+    "r": [
+     [
+      "Row 1",
+      "ch 5, sc in the second ch from the hook and in each ch across. (4)"
+     ],
+     [
+      "Rows 2 to 10",
+      "ch 1, turn, sc in each st. (4) Leave a 25 cm tail."
+     ]
+    ]
+   },
+   {
+    "t": "Tails, make 2",
+    "r": [
+     [
+      "Row 1",
+      "ch 16, sc in the second ch from the hook and in each ch across. (15) Cut the yarn."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Pinch the bow in the middle so it folds like a fan. Tie it tightly with spare yarn.",
+   "Lay the two tails behind the middle and stitch them in place.",
+   "Wrap the band around everything and sew its short ends together at the back.",
+   "Sew on the clip or pin."
+  ]
+ },
+ "pocket-mushroom": {
+  "name": "Pocket mushroom",
+  "kind": "Toys",
+  "line": "A spotted cap on a sturdy little stem",
+  "level": "Easy",
+  "time": "2 hours",
+  "size": "About 5 cm tall",
+  "hook": "2.5 mm",
+  "yarn": "Light (DK), 15 g",
+  "desc": "Two small pieces with matching edges, so sewing them together is easy. Make a whole row for a windowsill.",
+  "need": [
+   "Burgundy and cream light (DK) yarn, about 15 g in total",
+   "A little dark yarn for the face",
+   "2.5 mm hook",
+   "Stuffing, stitch marker, yarn needle"
+  ],
+  "uses": "Magic ring, single crochet (sc), increase (inc), decrease (dec), back loops only (BLO)",
+  "how": "Work in a spiral without joining. Put a marker in the first stitch of each round and move it up as you go. The number in brackets is the stitch count.",
+  "parts": [
+   {
+    "t": "Cap, in burgundy",
+    "r": [
+     [
+      "Round 1",
+      "6 sc in a magic ring. (6)"
+     ],
+     [
+      "Round 2",
+      "inc in each st. (12)"
+     ],
+     [
+      "Round 3",
+      "(sc in next st, inc) 6 times. (18)"
+     ],
+     [
+      "Round 4",
+      "(sc in next 2 sts, inc) 6 times. (24)"
+     ],
+     [
+      "Rounds 5 to 7",
+      "sc in each st. (24)"
+     ],
+     [
+      "Round 8",
+      "(sc in next 2 sts, dec) 6 times. (18) Cut the yarn."
+     ]
+    ]
+   },
+   {
+    "t": "Stem, in cream",
+    "r": [
+     [
+      "Round 1",
+      "6 sc in a magic ring. (6)"
+     ],
+     [
+      "Round 2",
+      "inc in each st. (12)"
+     ],
+     [
+      "Round 3",
+      "in BLO, sc in each st. (12) This makes a flat base."
+     ],
+     [
+      "Rounds 4 to 6",
+      "sc in each st. (12)"
+     ],
+     [
+      "Round 7",
+      "(sc in next st, inc) 6 times. (18) Leave a long tail."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Embroider cream dots on the cap.",
+   "Stitch two eyes and a small mouth on the stem.",
+   "Stuff both pieces. Sew the 18 stitches of the stem to the 18 stitches of the cap, adding a little more stuffing before you close."
+  ],
+  "safe": "For a child under three, use only yarn for the details and sew the two pieces together twice."
+ },
+ "striped-mug-sleeve": {
+  "name": "Striped mug sleeve",
+  "kind": "Home",
+  "line": "Keeps your tea warm and your fingers cool",
+  "level": "First project",
+  "time": "1 hour",
+  "size": "About 21 by 7.5 cm",
+  "hook": "5 mm",
+  "yarn": "Medium cotton, 20 g",
+  "desc": "A simple strip with good stripes, fastened under the handle with one button. Great practice for changing color.",
+  "need": [
+   "Medium cotton yarn in burgundy, cream and brass yellow, about 20 g in total",
+   "5 mm hook",
+   "One button, about 20 mm",
+   "Yarn needle"
+  ],
+  "uses": "Chain (ch), single crochet (sc), slip stitch (sl st)",
+  "how": "Work back and forth, turning at the end of each row. The number in brackets is the stitch count. Change color on the last pull-through of the row before.",
+  "parts": [
+   {
+    "t": "Sleeve",
+    "r": [
+     [
+      "Row 1",
+      "Burgundy: ch 31, sc in the second ch from the hook and in each ch across. (30)"
+     ],
+     [
+      "Row 2",
+      "Burgundy: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Row 3",
+      "Cream: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Rows 4 and 5",
+      "Burgundy: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Rows 6 and 7",
+      "Brass: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Rows 8 and 9",
+      "Burgundy: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Row 10",
+      "Cream: ch 1, turn, sc in each st. (30)"
+     ],
+     [
+      "Rows 11 and 12",
+      "Burgundy: ch 1, turn, sc in each st. (30) Cut the yarn."
+     ]
+    ]
+   },
+   {
+    "t": "Button loop",
+    "r": [
+     [
+      "Loop",
+      "Join burgundy at the middle of one short side. ch 10, sl st in the same place. Cut the yarn."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Weave in every end.",
+   "Wrap the sleeve around your mug, pull the loop through the handle and mark where it reaches.",
+   "Sew the button there. If your mug is wider, add chains to the loop."
+  ],
+  "safe": "Use cotton or wool. Acrylic can soften next to very hot mugs. Take the sleeve off before using a microwave."
+ },
+ "vest-green-coaster": {
+  "name": "Vest-green coaster",
+  "kind": "Home",
+  "line": "Three rings of green and a brass edge",
+  "level": "Easy",
+  "time": "30 minutes",
+  "size": "About 10 cm across",
+  "hook": "4.5 mm",
+  "yarn": "Medium cotton, 12 g",
+  "desc": "A flat circle teaches you how rounds grow. Make four and you have a gift.",
+  "need": [
+   "Medium cotton yarn in two greens and brass yellow, about 12 g in total",
+   "4.5 mm hook",
+   "Yarn needle"
+  ],
+  "uses": "Magic ring, chain (ch), double crochet (dc), single crochet (sc), slip stitch (sl st)",
+  "how": "Join each round with a slip stitch. In rounds 1 to 3, the first ch 3 counts as a double crochet.",
+  "parts": [
+   {
+    "t": "Coaster",
+    "r": [
+     [
+      "Round 1",
+      "Dark green: in a magic ring, ch 3, 11 dc. Join to the top of the ch 3. (12)"
+     ],
+     [
+      "Round 2",
+      "Light green: ch 3, dc in the same st, 2 dc in each st around. Join. (24)"
+     ],
+     [
+      "Round 3",
+      "Dark green: ch 3, 2 dc in next st, (dc in next st, 2 dc in next st) 11 times. Join. (36)"
+     ],
+     [
+      "Round 4",
+      "Brass: ch 1, (2 sc in next st, sc in next 5 sts) 6 times. Join. (42) Cut the yarn."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Weave in the ends on the back.",
+   "If the edge curls, wet the coaster, pat it flat and let it dry."
+  ]
+ },
+ "lemon-peel-cloth": {
+  "name": "Lemon peel cloth",
+  "kind": "Home",
+  "line": "A bumpy square that scrubs and dries fast",
+  "level": "First project",
+  "time": "2 to 3 hours",
+  "size": "About 21 cm square",
+  "hook": "5 mm",
+  "yarn": "Medium cotton, 40 g",
+  "desc": "One short stitch, one tall stitch, all the way across. The texture looks clever and the rhythm is easy to remember.",
+  "need": [
+   "Cream medium cotton yarn, about 35 g",
+   "Brass yellow cotton, about 5 g, for the edge",
+   "5 mm hook",
+   "Yarn needle"
+  ],
+  "uses": "Chain (ch), single crochet (sc), double crochet (dc), slip stitch (sl st)",
+  "how": "Work back and forth, turning at the end of each row. The number in brackets is the stitch count.",
+  "parts": [
+   {
+    "t": "Cloth",
+    "r": [
+     [
+      "Row 1",
+      "ch 31, sc in the second ch from the hook and in each ch across. (30)"
+     ],
+     [
+      "Row 2",
+      "ch 1, turn, (sc in next st, dc in next st) 15 times. (30)"
+     ],
+     [
+      "Row 3 onward",
+      "Repeat row 2. Each sc sits on a dc, and each dc sits on a sc. Stop when the cloth is square, about 24 rows."
+     ]
+    ]
+   },
+   {
+    "t": "Edge",
+    "r": [
+     [
+      "Edge",
+      "Join brass in any corner. sc evenly along all four sides, with 3 sc in each corner."
+     ],
+     [
+      "Loop",
+      "In the last corner, ch 12, sl st in the same corner. Cut the yarn."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Weave the ends in well, because this cloth will be washed often."
+  ]
+ },
+ "ribbed-headband": {
+  "name": "Ribbed headband",
+  "kind": "Wear",
+  "line": "Stretchy green ribs with a cream twist",
+  "level": "Easy",
+  "time": "3 hours",
+  "size": "About 9 cm wide, length to fit",
+  "hook": "5 mm",
+  "yarn": "Medium wool, 55 g",
+  "desc": "Working into the back loops makes deep, stretchy ribs. You crochet it sideways, so it fits any head.",
+  "need": [
+   "Forest green medium wool or wool blend, about 50 g",
+   "Cream medium yarn, about 5 g",
+   "5 mm hook",
+   "Yarn needle and tape measure"
+  ],
+  "uses": "Chain (ch), half double crochet (hdc), single crochet (sc), slip stitch (sl st), back loops only (BLO)",
+  "how": "Work back and forth, turning at the end of each row. The number in brackets is the stitch count. Measure around your head and subtract 8 cm. That is your finished length.",
+  "parts": [
+   {
+    "t": "Band, in green",
+    "r": [
+     [
+      "Row 1",
+      "ch 13, hdc in the second ch from the hook and in each ch across. (12)"
+     ],
+     [
+      "Row 2",
+      "ch 1, turn, hdc in BLO of each st. (12)"
+     ],
+     [
+      "Row 3 onward",
+      "Repeat row 2 until the band is your finished length, about 50 rows for 46 cm. End after an even row."
+     ],
+     [
+      "Join",
+      "Fold the short ends together and sl st through both layers. Turn the seam inside."
+     ]
+    ]
+   },
+   {
+    "t": "Wrap, in cream",
+    "r": [
+     [
+      "Row 1",
+      "ch 7, sc in the second ch from the hook and in each ch across. (6)"
+     ],
+     [
+      "Rows 2 to 16",
+      "ch 1, turn, sc in each st. (6) Leave a long tail."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Wrap the cream strip around the seam so the band gathers.",
+   "Sew the ends of the strip together on the inside."
+  ]
+ },
+ "little-brass-bell": {
+  "name": "Little brass bell",
+  "kind": "Holiday",
+  "line": "An ornament with a flared edge and a clapper",
+  "level": "Easy",
+  "time": "1 hour",
+  "size": "About 5 cm tall",
+  "hook": "2.5 mm",
+  "yarn": "Light (DK), 10 g",
+  "desc": "Taken from the bell on our kitty’s bow. Make it for the tree, a garland or the top of a present.",
+  "need": [
+   "Brass yellow light (DK) yarn, about 9 g",
+   "A little cream yarn for the bow",
+   "2.5 mm hook",
+   "Stitch marker and yarn needle"
+  ],
+  "uses": "Magic ring, single crochet (sc), increase (inc), slip stitch (sl st), chain (ch)",
+  "how": "Work in a spiral without joining. Put a marker in the first stitch of each round and move it up as you go. The number in brackets is the stitch count.",
+  "parts": [
+   {
+    "t": "Bell",
+    "r": [
+     [
+      "Round 1",
+      "6 sc in a magic ring. (6)"
+     ],
+     [
+      "Round 2",
+      "inc in each st. (12)"
+     ],
+     [
+      "Round 3",
+      "(sc in next st, inc) 6 times. (18)"
+     ],
+     [
+      "Rounds 4 to 8",
+      "sc in each st. (18)"
+     ],
+     [
+      "Round 9",
+      "(sc in next 2 sts, inc) 6 times. (24)"
+     ],
+     [
+      "Round 10",
+      "(sc in next 3 sts, inc) 6 times. (30)"
+     ],
+     [
+      "Round 11",
+      "sl st in each st. (30) Cut the yarn."
+     ]
+    ]
+   },
+   {
+    "t": "Clapper",
+    "r": [
+     [
+      "Round 1",
+      "6 sc in a magic ring. (6)"
+     ],
+     [
+      "Round 2",
+      "sc in each st. (6) Leave a 20 cm tail, fill with a scrap of yarn and pull closed."
+     ]
+    ]
+   }
+  ],
+  "finish": [
+   "Pull the clapper’s tail up through the top of the bell so the clapper just shows below the edge.",
+   "Use the same tail to make a hanging loop, then knot it inside.",
+   "Tie a small cream bow around the loop."
+  ],
+  "safe": "Not for children under three if you use buttons, a keyring or beads. Embroider the details with yarn instead."
+ }
+}

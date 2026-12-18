@@ -1,0 +1,92 @@
+[
+ {
+  "name": "Slip knot",
+  "abbr": "Where every project begins",
+  "svg": "<path d=\"M20 78C70 80 88 20 50 20S34 76 66 60M66 60 84 82\"/>",
+  "steps": [
+   "Make a loop with the tail hanging behind it.",
+   "Pull the working yarn through the loop.",
+   "Put it on your hook and tug the tail until it sits snug."
+  ]
+ },
+ {
+  "name": "Chain",
+  "abbr": "ch, an open oval",
+  "svg": "<ellipse cx=\"50\" cy=\"50\" rx=\"34\" ry=\"17\"/>",
+  "steps": [
+   "Wrap the yarn over the hook from back to front.",
+   "Pull it through the loop on the hook. That is one chain.",
+   "Keep the loops loose, so you can get back into them later."
+  ]
+ },
+ {
+  "name": "Slip stitch",
+  "abbr": "sl st, a solid dot",
+  "svg": "<circle cx=\"50\" cy=\"50\" r=\"13\" fill=\"#2b1a10\"/>",
+  "steps": [
+   "Put the hook into the stitch.",
+   "Yarn over.",
+   "Pull through the stitch and the loop on your hook in one go."
+  ]
+ },
+ {
+  "name": "Single crochet",
+  "abbr": "sc, a plus or an x",
+  "svg": "<path d=\"M50 20v60M20 50h60\"/>",
+  "steps": [
+   "Put the hook under both top loops of the stitch.",
+   "Yarn over and pull up a loop. You have 2 loops.",
+   "Yarn over and pull through both."
+  ]
+ },
+ {
+  "name": "Half double crochet",
+  "abbr": "hdc, a capital T",
+  "svg": "<path d=\"M50 18v66M28 18h44\"/>",
+  "steps": [
+   "Yarn over first, then put the hook into the stitch.",
+   "Yarn over and pull up a loop. You have 3 loops.",
+   "Yarn over and pull through all 3."
+  ]
+ },
+ {
+  "name": "Double crochet",
+  "abbr": "dc, a T with one slash",
+  "svg": "<path d=\"M50 12v76M28 12h44M36 58l28-16\"/>",
+  "steps": [
+   "Yarn over, put the hook in, pull up a loop. You have 3 loops.",
+   "Yarn over and pull through 2.",
+   "Yarn over and pull through the last 2."
+  ]
+ },
+ {
+  "name": "Magic ring",
+  "abbr": "A circle with no hole",
+  "svg": "<circle cx=\"50\" cy=\"50\" r=\"30\"/><path d=\"M71 71 88 88\"/>",
+  "steps": [
+   "Wrap the yarn into a ring. Pull up a loop and chain 1.",
+   "Work your stitches into the ring, over the tail.",
+   "Pull the tail and the ring closes."
+  ]
+ },
+ {
+  "name": "Increase",
+  "abbr": "inc, two stitches from one point",
+  "svg": "<path d=\"M50 86 26 26M50 86 74 26M14 32l24-9M62 23l24 9\"/>",
+  "steps": [
+   "Make one single crochet.",
+   "Make another in the very same stitch.",
+   "Your count goes up by 1, and the fabric widens."
+  ]
+ },
+ {
+  "name": "Decrease",
+  "abbr": "dec, two stitches into one",
+  "svg": "<path d=\"M50 14 26 76M50 14 74 76M14 70l24 9M62 79l24-9\"/>",
+  "steps": [
+   "Slip the hook under the front loops only of the next 2 stitches.",
+   "Yarn over and pull through both front loops.",
+   "Yarn over and pull through 2. Your count drops by 1."
+  ]
+ }
+]

@@ -1,0 +1,1 @@
+window.PATTERNS = {"button-eye-kitty": "Button-eye kitty", "ribbon-bow": "Ribbon bow", "pocket-mushroom": "Pocket mushroom", "striped-mug-sleeve": "Striped mug sleeve", "vest-green-coaster": "Vest-green coaster", "lemon-peel-cloth": "Lemon peel cloth", "ribbed-headband": "Ribbed headband", "little-brass-bell": "Little brass bell"};

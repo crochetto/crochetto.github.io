@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=d87d116d">
+<link rel="stylesheet" href="css/site.css?v=8ada49a3">
 
 </head>
 <body>
@@ -23,7 +23,7 @@
 <main id="main">
 <section class="page"><div class="wrap">
 <div id="setup" class="panel text"><h1>Dashboard</h1><p class="note">Almost ready. The dashboard opens once Firebase is connected to the site.</p></div>
-<div id="gate" class="panel text" hidden><h1>Dashboard</h1><p>This page is for the owner of Crochetto.</p><div data-google hidden style="margin-bottom:24px"><button class="btn line" type="button" id="enter">Sign in with Google</button></div><form id="gate-form"><div class="f"><label class="l" for="gate-name">Username or email</label><input type="text" id="gate-name" autocomplete="username" autocapitalize="none" required></div><div class="f"><label class="l" for="gate-pw">Password</label><input type="password" id="gate-pw" autocomplete="current-password" required></div><button class="btn" type="submit">Sign in</button></form><p class="status bad" id="gate-status" role="status"></p></div>
+<div id="gate" class="panel text" hidden><h1>Dashboard</h1><p>This page is for the owner of Crochetto.</p><div data-google hidden style="margin-bottom:24px"><button class="btn line" type="button" id="enter">Sign in with Google</button></div><form id="gate-form"><div class="f"><label class="l" for="gate-name">Username or email</label><input type="text" id="gate-name" autocomplete="username" autocapitalize="none" required></div><div class="f"><label class="l" for="gate-pw">Password</label><input type="password" id="gate-pw" autocomplete="current-password" required></div><button class="btn" type="submit">Sign in</button> <button class="btn line" type="button" id="peek">Show password</button></form><p class="status bad" id="gate-status" role="status"></p></div>
 <div id="denied" class="panel text" hidden><h1>Not an owner account</h1><p>This account cannot publish. If you own the site, add this user ID to the admins list in Firebase:</p><p><code id="uid" style="overflow-wrap:anywhere;font-size:1.1rem"></code></p><button class="btn leave" type="button">Sign out</button></div>
 <div id="desk" hidden><div class="head"><h1 style="margin:0;font-size:2.6rem">Dashboard</h1><div class="row"><button class="btn" type="button" id="new">New post</button><button class="btn line leave" type="button">Sign out</button></div></div>
 <div class="filters" role="group" aria-label="Section"><button type="button" data-tab="write" aria-pressed="true">Write</button><button type="button" data-tab="items" aria-pressed="false">Posts and videos</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button></div><p class="status" id="ad-status" role="status" style="margin:0 0 14px"></p>
@@ -38,6 +38,6 @@
 <div><h2>Crochetto</h2><a href="about.html">About us</a><a href="contact.html">Contact us</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
 </div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
 <dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.png" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
-<script src="js/config.js?v=d87d116d"></script><script src="js/main.js?v=d87d116d"></script><script type="module" src="js/admin.js?v=d87d116d"></script>
+<script src="js/config.js?v=8ada49a3"></script><script src="js/main.js?v=8ada49a3"></script><script type="module" src="js/admin.js?v=8ada49a3"></script>
 </body>
 </html>

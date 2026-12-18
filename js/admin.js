@@ -12,10 +12,11 @@ async function run() {
   let kind = 'post', pic = '', edit = null;
 
   $('#enter').onclick = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(e => { if (!/closed-by-user|cancelled/.test(e.code)) $('#gate-status').textContent = 'Sign-in did not work. Allow pop-ups for Crochetto and try again.'; });
+  $('#peek').onclick = () => { const i = $('#gate-pw'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; $('#peek').textContent = on ? 'Hide password' : 'Show password'; };
   $('#gate-form').onsubmit = async e => {
-    e.preventDefault(); const n = $('#gate-name').value.trim();
+    e.preventDefault(); $('#gate-status').textContent = 'Signing in...'; const n = $('#gate-name').value.trim();
     try { await A.signInWithEmailAndPassword(auth, n.includes('@') ? n : n.toLowerCase() + '@fans.crochetto.invalid', $('#gate-pw').value); $('#gate-form').reset(); $('#gate-status').textContent = ''; }
-    catch (x) { $('#gate-status').textContent = x.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes, then try again.' : 'That name and password do not match.'; }
+    catch (x) { $('#gate-status').textContent = ({ 'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No connection to the sign-in service. Check your internet or VPN and try again.', 'auth/invalid-credential': 'That name and password do not match. Check both and try again.', 'auth/wrong-password': 'That name and password do not match. Check both and try again.', 'auth/user-not-found': 'That name and password do not match. Check both and try again.' })[x.code] || 'Sign-in failed (' + (x.code || 'unknown reason') + '). Try again in a moment.'; }
   };
   document.querySelectorAll('.leave').forEach(b => { b.onclick = () => A.signOut(auth); });
   A.onAuthStateChanged(auth, async u => {

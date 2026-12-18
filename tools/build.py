@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes every page of the Crochetto website. Run: python3 tools/build.py
 Change words, patterns or settings here, run it again, and upload the folder."""
-import json, pathlib, html, os, re, hashlib
+import sys, json, pathlib, html, os, re, hashlib
 SITE = os.environ.get('SITE_URL', 'https://crochetto.github.io/')   # public address, ending in /
 ADSENSE = os.environ.get('ADSENSE', '')                              # e.g. ca-pub-1234567890123456 after approval
 YT, PIN = 'https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/'
@@ -10,7 +10,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 e = html.escape
 VER = hashlib.sha1(b''.join(f.read_bytes() for d in ('js', 'css') for f in sorted((ROOT / d).iterdir()) if f.is_file())).hexdigest()[:8]   # makes browsers fetch changed files
 
+def size(f):
+    f = ROOT / 'downloads' / (f + '.pdf'); return f'{max(1, round(f.stat().st_size / 1024))} KB' if f.exists() else ''
+def download(f, what):
+    return f'''<section class="dl" id="download"><div><h2>Download details</h2><p>{what}.</p><dl><div><dt>Format</dt><dd>PDF, ready to print</dd></div><div><dt>Size</dt><dd>{size(f)}</dd></div><div><dt>Price</dt><dd>Free, no account needed</dd></div></dl></div><a class="btn" href="{{r}}downloads/{f}.pdf" download>Download the PDF</a></section>'''
 P = json.loads((ROOT / 'tools/patterns.json').read_text())
+sys.path.insert(0, str(ROOT / 'tools'))
+from videos import VIDEOS
 S = json.loads((ROOT / 'tools/stitches.json').read_text())
 
 if ADSENSE:  # Google does not publish a fixed list of ad hosts, so ads need a wider policy
@@ -69,6 +75,10 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
     doc = re.sub(r'(src|href)="([^":]*(?:js|css)/[\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={VER}"', doc)
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
 
+# YouTube's own player and play button. Never add autoplay or a custom play button: YouTube does not count those plays as views.
+# UPLOADS is the channel's automatic list of every upload, newest first, so new videos appear here by themselves.
+SUB = YT + '?sub_confirmation=1'
+VID = f'''<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list={UPLOADS}&amp;rel=0" title="Crochetto videos on YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'''
 AD = '<aside class="ad wrap" hidden aria-label="Advertisement"><small>Advertisement</small></aside>'
 def card(k, h='h3'):
     p = P[k]
@@ -76,10 +86,6 @@ def card(k, h='h3'):
 <div class="face back"><{h}>{p['name']}</{h}><dl><dt>Level</dt><dd>{p['level']}</dd><dt>Time</dt><dd>{p['time']}</dd><dt>Size</dt><dd>{p['size']}</dd><dt>Hook</dt><dd>{p['hook']}</dd><dt>Yarn</dt><dd>{p['yarn']}</dd></dl><p style="margin-top:14px"><a class="btn brass" href="{{r}}patterns/{k}.html">Open pattern</a></p><div class="row"><button class="btn line" type="button" data-save="{k}">Save pattern</button><button class="btn line close" type="button">Turn back</button></div></div></div></div></li>'''
 def stitch(s):
     return f'''<li><div class="flip small"><div class="turn"><button class="face front" type="button" aria-label="Turn over {s['name']}"><span class="chart"><svg viewBox="0 0 100 100" aria-hidden="true">{s['svg']}</svg></span><b>{s['name']}</b><span>{s['abbr']}</span></button><div class="face back"><h3>{s['name']}</h3><ol>{''.join(f'<li>{x}</li>' for x in s['steps'])}</ol><div class="row"><button class="btn line close" type="button">Turn back</button></div></div></div></div></li>'''
-# YouTube's own player and play button. Never add autoplay or a custom play button: YouTube does not count those plays as views.
-# UPLOADS is the channel's automatic list of every upload, newest first, so new videos appear here by themselves.
-SUB = YT + '?sub_confirmation=1'
-VID = f'''<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list={UPLOADS}&amp;rel=0" title="Crochetto videos on YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'''
 
 page('index.html', 'Crochetto: free crochet patterns, stitches and a picture-to-chart tool', 'Free crochet patterns on cards you can turn over, simple stitch lessons, and a tool that turns any picture into a crochet chart.', f'''
 <section class="hero edge"><canvas id="hero-fabric" aria-hidden="true"></canvas><div class="wrap"><div class="copy"><h1>Crochet worth staying up late for</h1><p>Turn over a card, pick up your hook, and make something small tonight. Every pattern is free.</p><div class="row"><a class="btn brass" href="patterns.html">See the patterns</a><a class="btn line" href="stitches.html">Learn the stitches</a></div></div></div></section>
@@ -88,7 +94,7 @@ page('index.html', 'Crochetto: free crochet patterns, stitches and a picture-to-
 {AD}
 <section class="band"><div class="wrap"><div class="head"><h2>Four stitches to start with</h2><p>Know these and you can make most of our patterns.</p></div><ul class="cards">{''.join(stitch(s) for s in S if s['name'] in ('Chain','Single crochet','Double crochet','Magic ring'))}</ul><p style="margin-top:36px"><a class="btn" href="stitches.html">See all {len(S)} stitches</a></p></div></section>
 <section class="band" data-hide-empty hidden style="padding-top:0"><div class="wrap"><div class="head"><h2>New from Crochetto</h2><a class="btn" href="news.html">All posts and videos</a></div><ul class="cards" id="posts" data-size="4"></ul></div></section>
-<section class="band yarn"><div class="wrap split wide">{VID}<div><h2>Watch it being made</h2><p>Our newest video is ready to play right here. Open the list in the player for the rest, and tell us in the comments what to make next.</p><div class="row"><a class="btn" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{PIN}" rel="noopener">Crochetto on Pinterest</a></div></div></div></section>
+<section class="band yarn"><div class="wrap split wide">{VID}<div><h2>Watch it being made</h2><p>Our newest video is ready to play right here. Open the list in the player for the rest, and tell us in the comments what to make next.</p><div class="row"><a class="btn" href="news.html">Read the video guides</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{PIN}" rel="noopener">Crochetto on Pinterest</a></div></div></div></section>
 <section class="band bow"><div class="wrap split"><div><h2>Keep your place in every pattern</h2><p>With a free account, your saved patterns and the rows you have ticked off follow you from phone to laptop.</p><a class="btn brass" href="account.html">Create a free account</a></div><ul style="font-size:1.15rem;margin:0"><li>Save the cards you want to make</li><li>Tick off rows and come back to the right one</li><li>Delete your account yourself, whenever you like</li></ul></div></section>''',
  ('fabric.js', 'mascot.js', 'posts.js'), ld={"@context": "https://schema.org", "@type": "WebSite", "name": "Crochetto", "url": SITE, "publisher": {"@type": "Organization", "name": "Crochetto", "logo": SITE + "img/icon-180.png", "sameAs": [YT, PIN]}})
 
@@ -102,8 +108,32 @@ for k, p in P.items():
     page(f'patterns/{k}.html', f"{p['name']}: free crochet pattern | Crochetto", p['desc'], f'''
 <section class="vest edge"><div class="wrap phead" style="padding:56px 0 66px"><img src="{{r}}img/{k}.webp" alt="{e(p['name'])}, drawn in crochet stitches" width="616" height="616"><div><h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">{p['name']}</h1><p class="lead">{p['desc']}</p><dl class="facts"><div><dt>Level</dt><dd>{p['level']}</dd></div><div><dt>Time</dt><dd>{p['time']}</dd></div><div><dt>Finished size</dt><dd>{p['size']}</dd></div></dl><div class="row no-print"><a class="btn brass" href="#work">Start making</a><button class="btn line" type="button" data-save="{k}">Save pattern</button><button class="btn line" type="button" id="print">Print</button></div></div></div></section>
 <section class="band" id="work"><div class="wrap sheet" data-pattern="{k}"><aside><h2 style="font-size:1.5rem">You need</h2><ul>{''.join(f'<li>{m}</li>' for m in p['need'])}</ul><h2 style="font-size:1.5rem">Stitches used</h2><p>{p['uses']}. US terms. <a href="{{r}}stitches.html">How to make them</a></p><div class="no-print"><h2 style="font-size:1.5rem">Your progress</h2><div class="bar"><i></i></div><p id="done" aria-live="polite"></p><button class="btn line" type="button" id="restart">Start over</button></div></aside>
-<div><h2>Make it</h2><p>{p['how']}</p>{parts}<h3>Finishing</h3><ol>{''.join(f'<li>{x}</li>' for x in p['finish'])}</ol>{f'<p class="note">{p["safe"]}</p>' if p.get('safe') else ''}</div></div></section>{AD}
+<div><h2>Make it</h2><p>{p['how']}</p>{parts}<h3>Finishing</h3><ol>{''.join(f'<li>{x}</li>' for x in p['finish'])}</ol>{f'<p class="note">{p["safe"]}</p>' if p.get('safe') else ''}{download('crochetto-' + k, 'The full ' + p['name'].lower() + ' pattern: materials, every row with stitch counts, and finishing')}</div></div></section>{AD}
 <section class="band yarn no-print"><div class="wrap"><h2>Make another</h2><ul class="cards">{''.join(card(x) for x in others[:4])}</ul></div></section>''', img='img/share.jpg')
+
+def render(blocks, toc=None):
+    out = ''; n = 0
+    for b in blocks:
+        k = b[0]
+        if k == 'h':
+            n += 1; out += f'<h2 id="s{n}">{b[1]}</h2>'
+            if toc is not None: toc.append((f's{n}', b[1]))
+        elif k == 'p': out += f'<p>{b[1]}</p>'
+        elif k == 'note': out += f'<p class="note">{b[1]}</p>'
+        elif k in ('ul', 'ol'): out += f'<{k}>' + ''.join(f'<li>{x}</li>' for x in b[1]) + f'</{k}>'
+        elif k == 'steps': out += f'<h3>{b[1]}</h3><ul class="steps">' + ''.join(f'<li><label><input type="checkbox"><b>{x}</b><span>{y}</span></label></li>' for x, y in b[2]) + '</ul>'
+        elif k == 'table': out += '<div class="scroll"><table><thead><tr>' + ''.join(f'<th scope="col">{x}</th>' for x in b[1]) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in b[2]) + '</tbody></table></div>'
+        elif k == 'svg': out += f'<figure>{b[1]}' + (f'<figcaption>{b[2]}</figcaption>' if b[2] else '') + '</figure>'
+    return out
+def vtile(v): return f'''<li><a class="tile" href="{{r}}videos/{v['slug']}.html"><img src="{{r}}img/{v['img']}.webp" alt="" width="616" height="616" loading="lazy"><b>{v['name']}</b><span>{v['line']}</span></a></li>'''
+PROG = '''<div class="no-print"><h2 style="font-size:1.4rem">Your progress</h2><div class="bar"><i></i></div><p id="done" aria-live="polite"></p><button class="btn line" type="button" id="restart">Start over</button></div>'''
+for v in VIDEOS:
+    toc = []; body = render(v['blocks'], toc); words = len(re.sub('<[^>]+>', ' ', body).split())
+    page(f"videos/{v['slug']}.html", v['title'] + ' | Crochetto', v['desc'], f'''
+<section class="vest edge"><div class="wrap split {'short' if v['short'] else 'wide'}" style="padding:56px 0 70px"><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{v['id']}?rel=0" title="{e(v['title'])}" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><div><h1 style="font-size:clamp(2.2rem,4.6vw,3.5rem)">{v['title']}</h1><p class="lead">{v['lead']}</p><dl class="facts">{''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in v['facts'])}<div><dt>Reading time</dt><dd>{max(1, round(words / 200))} minutes</dd></div></dl><div class="row"><a class="btn brass" href="#s1">Read the guide</a><a class="btn line" href="#download">Go to the download</a></div></div></div></section>
+<section class="band"><div class="wrap sheet" data-pattern="video-{v['slug']}"><aside><h2 style="font-size:1.4rem">In this guide</h2><ul class="toc">{''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in toc)}<li><a href="#download">Download details</a></li></ul>{PROG if 'class="steps"' in body else ''}</aside>
+<article class="guide">{body}<p class="row" style="margin-top:34px"><a class="btn" href="https://www.youtube.com/watch?v={v['id']}" rel="noopener">Like or comment on YouTube</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe</a></p>{download(v['dl']['file'], v['dl']['what'])}</article></div></section>{AD}
+<section class="band yarn"><div class="wrap"><h2>More to watch and make</h2><ul class="cards">{''.join(vtile(x) for x in VIDEOS if x is not v)}{''.join(card(x) for x in list(P)[:2])}</ul></div></section>''')
 
 hooks = [('2.25 mm','B-1'),('2.75 mm','C-2'),('3.25 mm','D-3'),('3.5 mm','E-4'),('3.75 mm','F-5'),('4 mm','G-6'),('4.5 mm','7'),('5 mm','H-8'),('5.5 mm','I-9'),('6 mm','J-10'),('6.5 mm','K-10½'),('8 mm','L-11')]
 terms = [('Slip stitch (sl st)','Slip stitch (ss)'),('Single crochet (sc)','Double crochet (dc)'),('Half double crochet (hdc)','Half treble (htr)'),('Double crochet (dc)','Treble (tr)'),('Treble (tr)','Double treble (dtr)'),('Skip','Miss'),('Gauge','Tension')]
@@ -141,6 +171,7 @@ page('account.html', 'Join or sign in | Crochetto', 'Create a free Crochetto acc
 
 page('news.html', 'Posts and videos | Crochetto', 'Watch Crochetto video tutorials and read new crochet posts and tips.', f'''
 <section class="vest edge"><div class="wrap split wide" style="padding:60px 0 72px">{VID}<div><h1 style="font-size:clamp(2.3rem,5vw,3.6rem)">Posts and videos</h1><p class="lead">Press play and crochet along. New videos appear here as soon as they are on our channel.</p><div class="row"><a class="btn brass" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{YT}" rel="noopener">Open the channel</a></div></div></div></section>
+<section class="band yarn"><div class="wrap"><div class="head"><h2>Video guides</h2><p>A long guide for every video, with a free PDF at the end.</p></div><ul class="cards">{''.join(vtile(v) for v in VIDEOS)}</ul></div></section>
 <section class="band"><div class="wrap"><h2>Latest posts</h2><div class="panel" id="posts-note" hidden></div><ul class="cards" id="posts" data-size="12"></ul><p style="margin-top:34px"><button class="btn" type="button" id="more" hidden>Show more</button></p></div></section>''' + AD, ('posts.js',))
 page('post.html', 'Crochetto post', 'A post from Crochetto.', '''
 <section class="page"><div class="wrap"><div id="post"></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="news.html">All posts and videos</a></p></div></section>''', ('posts.js',), index=False)

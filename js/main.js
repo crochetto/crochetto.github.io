@@ -48,17 +48,17 @@
   // tick off rows
   const sheet = $('[data-pattern]'), boxes = $$('.steps input');
   function paintRows() {
-    if (!sheet) return;
+    if (!sheet || !boxes.length) return;
     const done = store.get('rows', {})[sheet.dataset.pattern] || [];
     boxes.forEach((b, i) => { b.checked = done.includes(i); });
     progress();
   }
   function progress() { const n = boxes.filter(b => b.checked).length; $('#done').textContent = n + ' of ' + boxes.length + ' steps done'; $('.bar i').style.width = n / boxes.length * 100 + '%'; }
-  if (sheet) {
+  if (sheet && boxes.length) {
     const save = () => { const all = store.get('rows', {}); all[sheet.dataset.pattern] = boxes.map((b, i) => b.checked ? i : -1).filter(i => i >= 0); store.set('rows', all); progress(); changed(); };
     boxes.forEach(b => b.addEventListener('change', save));
     $('#restart').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); save(); });
-    $('#print').addEventListener('click', () => print());
+    if ($('#print')) $('#print').addEventListener('click', () => print());
     paintRows();
   }
 

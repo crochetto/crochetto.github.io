@@ -28,7 +28,9 @@ export function player(p) {
 export function full(p) {
   const a = el('article', { className: 'text' }, el('h1', { textContent: p.title }), el('p', { textContent: when(p) }));
   if (p.video) a.append(player(p), el('p', {}, el('a', { className: 'btn', href: 'https://www.youtube.com/watch?v=' + p.video, rel: 'noopener', textContent: 'Like or comment on YouTube' }))); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
-  const t = el('div', { className: 'story' }); t.append(write(p.text)); a.append(t); return a;
+  const t = el('div', { className: 'story' }); t.append(write(p.text)); a.append(t);
+  const b = el('button', { type: 'button', className: 'btn', textContent: 'Download or print' }); b.onclick = () => window.print();
+  a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: 'Download details' }), el('p', { textContent: 'Keep this post. Press the button, then choose Save as PDF, or pick your printer.' })), b)); return a;
 }
 export function tile(p) {
   return el('li', {}, el('a', { className: 'tile', href: 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: (p.video ? 'Video, ' : 'Post, ') + when(p) })));

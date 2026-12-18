@@ -104,7 +104,13 @@
     a.append(i); try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch { /* blocked */ }
   });
 
-  // ad-blocker note
+  // copy a page's link
+  $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const was = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Link copied'; } catch { prompt('Copy this link', b.dataset.copy); }
+    setTimeout(() => { b.textContent = was; }, 2500);
+  }));
+
+  // ad-blocker note. The gentle note waits for the second page, because Google asks sites not to cover the page people arrive on.
   const dlg = $('#adnote');
   async function blocked() {
     const bait = document.createElement('div'); bait.className = 'adsbox ad-banner pub_300x250 text-ad';
@@ -121,6 +127,8 @@
     dlg.addEventListener('cancel', e => { if (strict) e.preventDefault(); });
     $('#ad-later').addEventListener('click', () => { store.set('adnote', Date.now()); dlg.close(); });
     $('#ad-reload').addEventListener('click', () => location.reload());
+    let pages = 1; try { pages = +sessionStorage.getItem('crochetto:pages') + 1; sessionStorage.setItem('crochetto:pages', pages); } catch { /* private window */ }
+    if (!strict && pages < 2) return;
     blocked().then(b => { if (b && (strict || Date.now() - store.get('adnote', 0) > week)) dlg.showModal(); });
   });
 })();

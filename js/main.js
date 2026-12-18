@@ -62,15 +62,6 @@
     paintRows();
   }
 
-  // video loads only when someone presses play
-  $$('.video button').forEach(b => b.addEventListener('click', () => {
-    const f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.id + '?autoplay=1&rel=0';
-    f.title = b.dataset.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    b.parentNode.replaceChildren(f);
-  }));
-
   // the hero crochets itself, bottom row first
   const hero = $('#hero-fabric');
   if (hero) {

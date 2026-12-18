@@ -85,9 +85,7 @@ ul,ol{padding-left:1.3em}li{margin:.35em 0}
 .demo canvas{width:100%;height:100%;display:block;object-fit:cover}
 .video{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:var(--bow-deep)}
 .video iframe,.video img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.video button{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:center}
-.video button i{width:84px;height:84px;border-radius:50%;background:var(--brass);display:grid;place-items:center;box-shadow:0 0 0 6px rgb(43 26 16/.45)}
-.video svg{width:34px;fill:var(--ink);margin-left:5px}
+.video+p{margin-top:16px}
 
 /* pattern page */
 .phead{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:52px;align-items:center}.phead img{border-radius:20px;width:100%}

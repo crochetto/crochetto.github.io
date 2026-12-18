@@ -19,17 +19,15 @@ export function write(text) {
   });
   return out;
 }
+/* YouTube's own player: plays count as views only when people press YouTube's own play button, so never autoplay. */
 export function player(p) {
-  const b = el('button', { type: 'button' }), i = el('i'); i.style.position = 'relative';
-  i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l17-10z"/></svg>';
-  b.setAttribute('aria-label', 'Play: ' + p.title); b.append(el('img', { src: cover(p), alt: '' }), i);
-  const box = el('div', { className: 'video' }, b);
-  b.onclick = () => { const f = el('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + p.video + '?autoplay=1&rel=0', title: p.title, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' }); box.replaceChildren(f); };
-  return box;
+  const f = el('iframe', { title: p.title, allow: 'encrypted-media; picture-in-picture; fullscreen; web-share', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' });
+  f.src = 'https://www.youtube-nocookie.com/embed/' + p.video + '?rel=0';
+  return el('div', { className: 'video' }, f);
 }
 export function full(p) {
   const a = el('article', { className: 'text' }, el('h1', { textContent: p.title }), el('p', { textContent: when(p) }));
-  if (p.video) a.append(player(p)); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
+  if (p.video) a.append(player(p), el('p', {}, el('a', { className: 'btn', href: 'https://www.youtube.com/watch?v=' + p.video, rel: 'noopener', textContent: 'Like or comment on YouTube' }))); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
   const t = el('div', { className: 'story' }); t.append(write(p.text)); a.append(t); return a;
 }
 export function tile(p) {

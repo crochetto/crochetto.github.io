@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-root="">
+<html lang="en" data-root="" data-page="">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=8a8a52cd">
+<link rel="stylesheet" href="css/site.css?v=923a36de">
 
 </head>
 <body>
@@ -20,17 +20,47 @@
 <header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" alt="" width="50" height="50">Crochetto</a>
 <button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
 <nav id="nav" aria-label="Main"><a href="patterns.html">Patterns</a><a href="stitches.html">Stitches</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a><a href="about.html">About us</a><a href="contact.html">Contact us</a><a class="btn" href="account.html">Join or sign in</a></nav></div></header>
-<main id="main">
-<section class="page"><div class="wrap">
-<div id="setup" class="panel text"><h1>Dashboard</h1><p class="note">Almost ready. The dashboard opens once Firebase is connected to the site.</p></div>
+<main id="main"><section class="page desk-page"><div class="wrap">
+<div id="setup" class="panel text"><h1>Dashboard</h1><p>Loading...</p></div>
 <div id="gate" class="panel text" hidden><h1>Dashboard</h1><p>This page is for the owner of Crochetto.</p><div data-google hidden style="margin-bottom:24px"><button class="btn line" type="button" id="enter">Sign in with Google</button></div><form id="gate-form"><div class="f"><label class="l" for="gate-name">Username or email</label><input type="text" id="gate-name" autocomplete="username" autocapitalize="none" required></div><div class="f"><label class="l" for="gate-pw">Password</label><input type="password" id="gate-pw" autocomplete="current-password" required></div><button class="btn" type="submit">Sign in</button> <button class="btn line" type="button" id="peek">Show password</button></form><p class="status bad" id="gate-status" role="status"></p></div>
 <div id="denied" class="panel text" hidden><h1>Not an owner account</h1><p>This account cannot publish. If you own the site, add this user ID to the admins list in Firebase:</p><p><code id="uid" style="overflow-wrap:anywhere;font-size:1.1rem"></code></p><button class="btn leave" type="button">Sign out</button></div>
-<div id="desk" hidden><div class="head"><h1 style="margin:0;font-size:2.6rem">Dashboard</h1><div class="row"><button class="btn" type="button" id="new">New post</button><button class="btn line leave" type="button">Sign out</button></div></div>
-<div class="filters" role="group" aria-label="Section"><button type="button" data-tab="write" aria-pressed="true">Write</button><button type="button" data-tab="items" aria-pressed="false">Posts and videos</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button></div><p class="status" id="ad-status" role="status" style="margin:0 0 14px"></p>
-<div id="t-write" class="split" style="align-items:start"><form class="panel" id="write-form"><h2 id="write-title" style="font-size:1.7rem;overflow-wrap:anywhere">New post</h2><div class="filters" role="group" aria-label="Type" style="margin-bottom:18px"><button type="button" data-kindset="post" aria-pressed="true">Post</button><button type="button" data-kindset="video" aria-pressed="false">YouTube video</button></div>
-<div class="f"><label class="l" for="title">Title</label><input type="text" id="title" maxlength="140"></div><div class="f" id="link-row" hidden><label class="l" for="link">YouTube link</label><input type="text" id="link" inputmode="url" placeholder="https://youtu.be/..."></div><div class="f"><label class="l" for="pic" id="pic-label">Picture (optional)</label><input type="file" id="pic" accept="image/*" style="max-width:100%"> <button class="btn line" type="button" id="pic-off" hidden style="margin-top:10px">Remove picture</button></div>
-<div class="f"><label class="l" for="body">Text</label><textarea id="body" maxlength="60000" style="min-height:260px"></textarea><small>Leave an empty line between paragraphs. Start a line with ## for a heading, or with - for a list. Links work on their own.</small></div><div class="row"><button class="btn" type="submit" id="publish">Publish</button><button class="btn line" type="button" id="draft">Save draft</button></div></form><div class="panel"><p style="color:var(--soft)">Preview</p><div id="preview"></div></div></div>
-<div id="t-items" class="panel" hidden><ul class="items" id="item-list"></ul></div><div id="t-mail" class="panel" hidden><ul class="items" id="mail-list"></ul></div></div></div></section></main>
+
+<div id="desk" hidden>
+<nav class="side" aria-label="Dashboard"><button type="button" data-tab="stats" aria-pressed="true">Visitors</button><button type="button" data-tab="items" aria-pressed="false">Posts and pages</button><button type="button" data-tab="write" aria-pressed="false">Write</button><button type="button" data-tab="media" aria-pressed="false">Pictures</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button><button type="button" data-tab="site" aria-pressed="false">Site settings</button><button type="button" class="leave">Sign out</button></nav>
+<div class="work"><p class="status" id="ad-status" role="status"></p>
+
+<div id="t-stats"><div class="head"><h1>Visitors</h1><div class="filters" role="group" aria-label="Time range"><button type="button" data-range="7" aria-pressed="false">7 days</button><button type="button" data-range="28" aria-pressed="true">28 days</button><button type="button" data-range="90" aria-pressed="false">90 days</button></div></div>
+<div class="tiles" id="tiles"></div>
+<div class="panel"><div class="head"><h2 id="chart-t">Views each day</h2><div class="filters" role="group" aria-label="Show"><button type="button" data-metric="views" aria-pressed="true">Views</button><button type="button" data-metric="visitors" aria-pressed="false">Visitors</button></div></div><div id="chart-box"><svg id="days" role="img" aria-labelledby="chart-t"></svg><div id="tip" hidden></div></div><details><summary>Show as a table</summary><div class="scroll"><table id="day-table"></table></div></details></div>
+<div class="duo"><div class="panel"><h2>Most viewed</h2><div id="top-pages"></div></div><div class="panel"><h2>Countries</h2><div id="top-places"></div></div><div class="panel"><h2>Where they come from</h2><div id="top-refs"></div></div><div class="panel"><h2>Devices</h2><div id="top-devices"></div><h2 style="margin-top:28px">Downloads</h2><div id="top-files"></div></div></div>
+<p class="fine">A visitor is one browser on one day. The country comes from the time zone of their device, so it is a close estimate. Visits from this browser are not counted. <button type="button" class="linkish" id="csv">Download these numbers</button> <button type="button" class="linkish" id="again">Refresh</button></p></div>
+
+<div id="t-items" hidden><div class="head"><h1>Posts and pages</h1><button class="btn new" type="button">Write a post</button></div><div class="row" style="margin-bottom:18px"><input type="text" id="find" placeholder="Search by title" aria-label="Search by title" style="flex:1 1 220px"><select id="kind" aria-label="Show" style="flex:0 1 220px"><option value="">Everything</option><option value="live">Live posts</option><option value="later">Scheduled</option><option value="drafts">Drafts</option><option value="videos">Video guides</option><option value="patterns">Patterns</option><option value="hidden">Hidden pages</option></select></div><div class="panel"><ul class="items" id="item-list"></ul></div></div>
+
+<div id="t-write" hidden><h1 id="write-title">New post</h1><p class="note" id="built-note" hidden>You are editing a page that came with the site. Your version replaces it for visitors, and you can restore the original at any time. The PDF at the end stays as it was.</p><p class="note" id="rescue" hidden>You have unsaved writing from last time. <button type="button" class="btn line" id="rescue-yes">Bring it back</button> <button type="button" class="btn line" id="rescue-no">Throw it away</button></p>
+<div class="split" style="align-items:start;gap:28px"><form class="panel" id="write-form">
+<div class="filters only-post" role="group" aria-label="Type"><button type="button" data-kindset="post" aria-pressed="true">Post</button><button type="button" data-kindset="video" aria-pressed="false">YouTube video</button></div>
+<div class="f"><label class="l" for="title">Title</label><input type="text" id="title" maxlength="140"></div>
+<div class="f only-page" hidden><label class="l" for="lead">Introduction</label><textarea id="lead" maxlength="400" style="min-height:90px"></textarea></div>
+<div class="f" id="link-row" hidden><label class="l" for="link">YouTube link</label><input type="text" id="link" inputmode="url" placeholder="https://youtu.be/..."></div>
+<div class="f only-post"><label class="l" for="pic" id="pic-label">Cover picture (optional)</label><input type="file" id="pic" accept="image/*" style="max-width:100%"> <button class="btn line" type="button" id="pic-off" hidden style="margin-top:10px">Remove cover</button></div>
+<div class="f"><label class="l" for="body">Text</label><div class="bar-tools" role="toolbar" aria-label="Add to the text"><button type="button" data-ins="h">Heading</button><button type="button" data-ins="b">Bold</button><button type="button" data-ins="l">List</button><button type="button" data-ins="s">Steps</button><button type="button" data-ins="t">Table</button><button type="button" data-ins="n">Note</button><button type="button" data-ins="a">Link</button><button type="button" data-ins="p">Picture</button><button type="button" data-ins="v">Video</button></div><textarea id="body" maxlength="60000" style="min-height:420px"></textarea><small id="count"></small></div>
+<details class="only-post" id="more-opts"><summary>More options</summary><div class="f"><label class="l" for="tag">Category</label><input type="text" id="tag" maxlength="30" list="tags" placeholder="Toys, Tips, News"><datalist id="tags"><option>Toys</option><option>Wear</option><option>Home</option><option>Holiday</option><option>Tips</option><option>News</option></datalist></div><div class="f"><label class="l" for="sum">Short summary, shown on the card and in Google</label><textarea id="sum" maxlength="200" style="min-height:80px"></textarea></div><div class="f"><label class="l" for="when">Publish date and time</label><input type="datetime-local" id="when"><small>Leave it empty to publish now. Choose a later time to schedule the post.</small></div><label><input type="checkbox" id="pin"> Keep this post at the top</label></details>
+<div class="row" style="margin-top:22px"><button class="btn" type="submit" id="publish">Publish</button><button class="btn line only-post" type="button" id="draft">Save draft</button></div></form>
+<div class="panel see"><p style="color:var(--soft)">Preview</p><div id="preview" class="guide"></div></div></div></div>
+
+<div id="t-media" hidden><div class="head"><h1>Pictures</h1><label class="btn">Add pictures<input type="file" id="media-add" accept="image/*" multiple class="vh"></label></div><p>Add pictures here, then place them in any post or page with the Picture button. If you delete one that a post uses, it disappears from that post.</p><ul class="shelf" id="media-list"></ul></div>
+
+<div id="t-mail" hidden><h1>Messages</h1><div class="panel"><ul class="items" id="mail-list"></ul></div></div>
+
+<div id="t-site" hidden><h1>Site settings</h1><form class="panel" id="site-form"><h2>Message at the top of every page</h2><div class="f"><label><input type="checkbox" id="bar-on"> Show the message</label></div><div class="f"><label class="l" for="bar-text">Message</label><input type="text" id="bar-text" maxlength="160" placeholder="New video every Friday"></div><div class="f"><label class="l" for="bar-link">Link (optional)</label><input type="text" id="bar-link" maxlength="300" placeholder="https://..."></div><h2>Visitors with an ad blocker</h2><div class="f"><label class="l" for="ad-mode">What they see</label><select id="ad-mode"><option value="soft">A friendly note they can close</option><option value="strict">A note they cannot close until they allow the site</option><option value="off">Nothing</option></select></div><h2>Contact form</h2><div class="f"><label><input type="checkbox" id="contact-on"> Let people send messages</label></div><button class="btn" type="submit">Save settings</button><p class="fine">Visitors see changes within about 5 minutes.</p></form>
+<div class="panel" style="margin-top:24px"><h2>Fans</h2><p id="fans">Counting...</p><div id="fan-saves"></div></div>
+<div class="panel" style="margin-top:24px"><h2>Backup</h2><p>Save a copy of all posts, drafts, edited pages, pictures, messages and settings to your computer. It contains people’s email addresses, so keep it private.</p><button class="btn line" type="button" id="backup">Download a backup</button></div></div>
+</div></div>
+
+<dialog id="picker" aria-labelledby="pk-t"><div class="in"><h2 id="pk-t">Choose a picture</h2><div class="row"><label class="btn">Upload a new one<input type="file" id="pk-file" accept="image/*" class="vh"></label><button class="btn line" type="button" id="pk-close">Close</button></div><p class="status" id="pk-status" role="status"></p><ul class="shelf" id="pk-list"></ul></div></dialog>
+</div></section>
+</main>
 <footer><div class="wrap"><div class="cols">
 <div><a class="brand" href="index.html"><img src="img/logo.png" alt="" width="50" height="50">Crochetto</a><p style="margin-top:14px">Free crochet patterns, clear stitch lessons, and a tool that turns your pictures into stitches.</p></div>
 <div><h2>Make</h2><a href="patterns.html">Patterns</a><a href="stitches.html">Stitches</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a></div>
@@ -38,6 +68,6 @@
 <div><h2>Crochetto</h2><a href="about.html">About us</a><a href="contact.html">Contact us</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
 </div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
 <dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.png" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
-<script src="js/config.js?v=8a8a52cd"></script><script src="js/main.js?v=8a8a52cd"></script><script type="module" src="js/admin.js?v=8a8a52cd"></script>
+<script src="js/config.js?v=923a36de"></script><script src="js/site.js?v=923a36de"></script><script src="js/patterns.js?v=923a36de"></script><script src="js/main.js?v=923a36de"></script><script type="module" src="js/admin.js?v=923a36de"></script>
 </body>
 </html>

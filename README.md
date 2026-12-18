@@ -20,3 +20,7 @@ A free, static website. Hosted on GitHub Pages, with accounts, messages and post
 1. Get your own domain, connect it in GitHub Pages and rebuild with its address in `SITE_URL`.
 2. Add the site in AdSense. After approval, rebuild with `ADSENSE=ca-pub-...`. This adds the ad code, `ads.txt` and the new privacy text.
 3. Publish a consent message in AdSense under Privacy & messaging before showing ads in Europe and the UK.
+
+**Visitor numbers:** `js/site.js` adds one small record per visit to `hits`. The dashboard turns finished days into summaries in `stats` and deletes the records. The free Firebase plan allows 20,000 writes a day.
+
+**Edited pages:** the dashboard stores your version in `pages`; `js/posts.js` puts it in place of the built-in text.

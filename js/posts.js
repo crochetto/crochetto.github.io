@@ -5,19 +5,68 @@ export const ytId = s => { const m = String(s || '').trim().match(/(?:v=|youtu\.
 export const cover = p => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.cover || '') ? p.cover : /^[\w-]{11}$/.test(p.video || '') ? 'https://i.ytimg.com/vi/' + p.video + '/hqdefault.jpg' : 'img/share.jpg';
 const when = p => p.at && p.at.toDate ? p.at.toDate().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
-/* blank line = new paragraph, "## " = heading, "- " = list, web addresses become links */
-export function write(text) {
-  const out = document.createDocumentFragment();
-  const links = (n, t) => { t.split(/(https:\/\/[^\s<>"]+[^\s<>".,!?)])/).forEach((b, i) => n.append(i % 2 ? el('a', { href: b, textContent: b, rel: 'noopener nofollow' }) : b)); return n; };
-  String(text || '').replace(/\r/g, '').split(/\n{2,}/).forEach(block => {
-    let ul = null, p = null;
-    block.split('\n').forEach(line => {
-      if (line.startsWith('## ')) { ul = p = null; out.append(el('h2', { textContent: line.slice(3) })); }
-      else if (/^[-*] /.test(line)) { p = null; if (!ul) { ul = el('ul'); out.append(ul); } ul.append(links(el('li'), line.slice(2))); }
-      else if (line.trim()) { ul = null; if (p) p.append(el('br')); else { p = el('p'); out.append(p); } links(p, line); }
-    });
+/* How text becomes a page. Blank line = new paragraph, "## " and "### " = headings, "- " and "1. " = lists, "[ ] Row 1: text" = steps to tick,
+   "> " = note, "| a | b |" = table, "![caption](media:id)" = picture, "[video](YouTube link)" = video, **bold**, [words](link). Never HTML. */
+const pics = new Map();
+const pic = id => { if (!pics.has(id)) pics.set(id, window.Site.get('media/' + id).then(d => d.data)); return pics.get(id); };
+const okPic = d => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d || '');
+const okLink = h => /^https:\/\/[^\s"<>]+$/.test(h) || /^(\.\.\/)*[\w/-]+\.html(#[\w-]+)?$/.test(h) || /^#[\w-]+$/.test(h);
+function inline(n, t) {
+  const re = /\*\*([^*\n]+)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)|(https:\/\/[^\s<>"]+[^\s<>".,!?)])/g; let i = 0, m;
+  while ((m = re.exec(t))) {
+    n.append(t.slice(i, m.index)); i = re.lastIndex;
+    if (m[1]) n.append(el('strong', { textContent: m[1] }));
+    else { const h = m[3] || m[4]; n.append(okLink(h) ? el('a', { href: h, textContent: m[2] || h, rel: h.startsWith('https') ? 'noopener nofollow' : '' }) : m[0]); }
+  }
+  n.append(t.slice(i)); return n;
+}
+export function write(text, figs) {
+  const out = document.createDocumentFragment(); let cur = null, kind = '';
+  const open = (k, make) => { if (kind !== k) { cur = make(); kind = k; } return cur; };
+  String(text || '').replace(/\r/g, '').split('\n').forEach(line => {
+    let m; const l = line.trim();
+    if (!l) { kind = ''; return; }
+    if ((m = l.match(/^(##|###) (.+)/))) { kind = ''; out.append(inline(el(m[1] === '##' ? 'h2' : 'h3'), m[2])); }
+    else if ((m = l.match(/^!\[([^\]]*)\]\(media:([\w-]{1,40})\)$/))) {
+      kind = ''; const im = el('img', { alt: m[1], loading: 'lazy' }), f = el('figure', { className: 'pic' }, im); if (m[1]) f.append(el('figcaption', { textContent: m[1] })); out.append(f);
+      pic(m[2]).then(d => { if (okPic(d)) im.src = d; else f.remove(); }).catch(() => f.remove());
+    }
+    else if ((m = l.match(/^\[video\]\((\S+)\)$/i)) && ytId(m[1])) { kind = ''; out.append(player({ video: ytId(m[1]), title: 'Video' })); }
+    else if ((m = l.match(/^\[drawing (\d+)\]$/))) { kind = ''; const f = figs && figs[m[1] - 1]; if (f) out.append(document.importNode(f, true)); }
+    else if ((m = l.match(/^\[ \] ([^:]{1,40}): (.+)/))) { const u = open('steps', () => { const x = el('ul', { className: 'steps' }); out.append(x); return x; }); u.append(el('li', {}, el('label', {}, el('input', { type: 'checkbox' }), el('b', { textContent: m[1] }), inline(el('span'), m[2])))); }
+    else if ((m = l.match(/^[-*] (.+)/))) inlineLi('ul', m[1]);
+    else if ((m = l.match(/^\d{1,2}[.)] (.+)/))) inlineLi('ol', m[1]);
+    else if ((m = l.match(/^> (.+)/))) { const had = kind === 'note', p = open('note', () => { const x = el('p', { className: 'note' }); out.append(x); return x; }); if (had) p.append(el('br')); inline(p, m[1]); }
+    else if (/^\|.*\|$/.test(l)) {
+      const cells = l.slice(1, -1).split('|').map(c => c.trim()); if (cells.every(c => /^:?-+:?$/.test(c))) return;
+      const had = kind === 'table', t = open('table', () => { const x = el('table', {}, el('thead'), el('tbody')); out.append(el('div', { className: 'scroll' }, x)); return x; });
+      const tr = el('tr'); cells.forEach(c => tr.append(inline(el(had ? 'td' : 'th'), c))); (had ? t.tBodies[0] : t.tHead).append(tr);
+    }
+    else { const had = kind === 'p', p = open('p', () => { const x = el('p'); out.append(x); return x; }); if (had) p.append(el('br')); inline(p, l); }
   });
+  function inlineLi(tag, t) { open(tag, () => { const x = el(tag); out.append(x); return x; }).append(inline(el('li'), t)); }
   return out;
+}
+/* the other way round: a built-in page becomes text the owner can edit */
+export function read(body) {
+  const inl = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.data.replace(/\s+/g, ' ') : c.nodeName === 'BR' ? '\n' : /^(STRONG|B)$/.test(c.nodeName) ? '**' + c.textContent + '**' : c.nodeName === 'A' ? '[' + c.textContent + '](' + c.getAttribute('href') + ')' : inl(c)).join('').trim(), figs = [];
+  const text = [...body.children].map(n => {
+    if (n.nodeName === 'H2') return '## ' + inl(n); if (n.nodeName === 'H3') return '### ' + inl(n);
+    if (n.nodeName === 'P') return (n.className === 'note' ? '> ' : '') + inl(n);
+    if (n.className === 'steps') return [...n.children].map(li => '[ ] ' + li.querySelector('b').textContent + ': ' + inl(li.querySelector('span'))).join('\n');
+    if (n.nodeName === 'UL') return [...n.children].map(li => '- ' + inl(li)).join('\n');
+    if (n.nodeName === 'OL') return [...n.children].map((li, i) => i + 1 + '. ' + inl(li)).join('\n');
+    if (n.nodeName === 'FIGURE') { figs.push(n); return '[drawing ' + figs.length + ']'; }
+    const t = n.querySelector('table'); if (t) return [...t.rows].map(r => '| ' + [...r.cells].map(inl).join(' | ') + ' |').join('\n');
+    return inl(n);
+  }).filter(Boolean).join('\n\n');
+  return { text, figs };
+}
+/* puts an edited version into a built-in page */
+export function apply(doc, d) {
+  const body = doc.querySelector('#e-body'), figs = read(body).figs; doc.querySelector('#e-title').textContent = d.title; doc.querySelector('#e-lead').textContent = d.lead;
+  body.replaceChildren(write(d.text, figs)); const toc = doc.querySelector('.toc');
+  if (toc) { const last = toc.lastElementChild, li = [...body.querySelectorAll('h2')].map((h, i) => { h.id = 's' + (i + 1); return el('li', {}, el('a', { href: '#' + h.id, textContent: h.textContent })); }); toc.replaceChildren(...li, last); }
 }
 /* YouTube's own player: plays count as views only when people press YouTube's own play button, so never autoplay. */
 export function player(p) {
@@ -26,14 +75,14 @@ export function player(p) {
   return el('div', { className: 'video' }, f);
 }
 export function full(p) {
-  const a = el('article', { className: 'text' }, el('h1', { textContent: p.title }), el('p', { textContent: when(p) }));
+  const a = el('article', { className: 'text' }, el('h1', { textContent: p.title }), el('p', { textContent: [when(p), p.tag].filter(Boolean).join(', ') }));
   if (p.video) a.append(player(p), el('p', {}, el('a', { className: 'btn', href: 'https://www.youtube.com/watch?v=' + p.video, rel: 'noopener', textContent: 'Like or comment on YouTube' }))); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
   const t = el('div', { className: 'story' }); t.append(write(p.text)); a.append(t);
   const b = el('button', { type: 'button', className: 'btn', textContent: 'Download or print' }); b.onclick = () => window.print();
   a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: 'Download details' }), el('p', { textContent: 'Keep this post. Press the button, then choose Save as PDF, or pick your printer.' })), b)); return a;
 }
 export function tile(p) {
-  return el('li', {}, el('a', { className: 'tile', href: 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: (p.video ? 'Video, ' : 'Post, ') + when(p) })));
+  return el('li', {}, el('a', { className: 'tile', href: 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: p.sum || (p.tag || (p.video ? 'Video' : 'Post')) + ', ' + when(p) })));
 }
 
 const list = document.querySelector('#posts'), one = document.querySelector('#post');
@@ -45,13 +94,15 @@ if (list || one) (async () => {
     const db = F.getFirestore(initializeApp(cfg));
     if (one) {
       const id = new URLSearchParams(location.search).get('id') || '', s = /^[\w-]{1,60}$/.test(id) ? await F.getDoc(F.doc(db, 'posts', id)) : null;
-      if (!s || !s.exists()) return tell('This post is no longer here.');
-      const p = { id: s.id, ...s.data() }; document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); return;
+      if (!s || !s.exists() || s.data().at.toDate() > new Date()) return tell('This post is not here. It may have moved or not be out yet.');
+      const p = { id: s.id, ...s.data() }; if (p.sum) document.querySelector('meta[name=description]').content = p.sum; document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); return;
     }
-    const size = +list.dataset.size, more = document.querySelector('#more'); let last = null;
+    const size = +list.dataset.size, more = document.querySelector('#more'); let last = null; const shown = new Set(), now = new Date();
+    const add = d => { if (shown.has(d.id) || d.data().at.toDate() > now) return; shown.add(d.id); list.append(tile({ id: d.id, ...d.data() })); };
+    (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('pin', '==', true), F.limit(3)))).docs.forEach(add);
     const load = async () => {
-      const s = await F.getDocs(F.query(F.collection(db, 'posts'), F.orderBy('at', 'desc'), ...(last ? [F.startAfter(last)] : []), F.limit(size)));
-      s.docs.forEach(d => list.append(tile({ id: d.id, ...d.data() }))); last = s.docs[s.docs.length - 1] || last;
+      const s = await F.getDocs(F.query(F.collection(db, 'posts'), F.where('at', '<=', now), F.orderBy('at', 'desc'), ...(last ? [F.startAfter(last)] : []), F.limit(size)));
+      s.docs.forEach(add); last = s.docs[s.docs.length - 1] || last;
       if (more) more.hidden = s.docs.length < size;
       if (!list.children.length) tell('The first posts are on their way. Until then, try one of our free patterns.');
       else { const sec = list.closest('[data-hide-empty]'); if (sec) sec.hidden = false; }

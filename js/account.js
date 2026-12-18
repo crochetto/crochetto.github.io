@@ -21,6 +21,7 @@ const why = e => MSG[e.code] || 'That did not work. Try again in a moment.';
 const signin = $('#signin'), contact = $('#contact');
 if (window.top !== window.self && signin && cfg) { document.body.textContent = 'Open Crochetto in its own tab to sign in.'; throw new Error('framed'); }
 
+if (contact && window.Site) window.Site.ready.then(s => { if (s.contactOff) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'We are not taking messages right now. Please come back soon.'; contact.replaceWith(n); } });
 if (!cfg) {
   document.querySelectorAll('[data-soon]').forEach(n => { n.hidden = false; });
   document.querySelectorAll('[data-live] button, [data-live] input, [data-live] textarea, [data-live] select').forEach(n => { n.disabled = true; });

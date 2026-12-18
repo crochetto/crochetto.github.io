@@ -30,8 +30,8 @@
   });
 
   // filters
-  $$('.filters button').forEach(b => b.addEventListener('click', () => {
-    $$('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $$('.filters [data-f]').forEach(b => b.addEventListener('click', () => {
+    $$('.filters [data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
     $$('.cards [data-kind]').forEach(li => { li.hidden = b.dataset.f !== 'all' && li.dataset.kind !== b.dataset.f; });
   }));
 
@@ -46,21 +46,20 @@
   paintSave(); addEventListener('crochetto:synced', () => { paintSave(); paintRows(); });
 
   // tick off rows
-  const sheet = $('[data-pattern]'), boxes = $$('.steps input');
+  const sheet = $('[data-pattern]'), boxes = () => $$('.steps input');
   function paintRows() {
-    if (!sheet || !boxes.length) return;
+    if (!sheet || !boxes().length) return;
     const done = store.get('rows', {})[sheet.dataset.pattern] || [];
-    boxes.forEach((b, i) => { b.checked = done.includes(i); });
-    progress();
+    boxes().forEach((b, i) => { b.checked = done.includes(i); }); progress();
   }
-  function progress() { const n = boxes.filter(b => b.checked).length; $('#done').textContent = n + ' of ' + boxes.length + ' steps done'; $('.bar i').style.width = n / boxes.length * 100 + '%'; }
-  if (sheet && boxes.length) {
-    const save = () => { const all = store.get('rows', {}); all[sheet.dataset.pattern] = boxes.map((b, i) => b.checked ? i : -1).filter(i => i >= 0); store.set('rows', all); progress(); changed(); };
-    boxes.forEach(b => b.addEventListener('change', save));
-    $('#restart').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); save(); });
-    if ($('#print')) $('#print').addEventListener('click', () => print());
-    paintRows();
+  function progress() { const all = boxes(), n = all.filter(b => b.checked).length, t = $('#done'); if (!t) return; t.textContent = n + ' of ' + all.length + ' steps done'; $('.bar i').style.width = n / all.length * 100 + '%'; }
+  if (sheet) {
+    const save = () => { const all = store.get('rows', {}); all[sheet.dataset.pattern] = boxes().map((b, i) => b.checked ? i : -1).filter(i => i >= 0); store.set('rows', all); progress(); changed(); };
+    sheet.addEventListener('change', e => { if (e.target.matches('.steps input')) save(); });
+    if ($('#restart')) $('#restart').addEventListener('click', () => { boxes().forEach(b => { b.checked = false; }); save(); });
+    paintRows(); addEventListener('crochetto:edited', paintRows);
   }
+  if ($('#print')) $('#print').addEventListener('click', () => print());
 
   // the hero crochets itself, bottom row first
   const hero = $('#hero-fabric');
@@ -115,12 +114,13 @@
     if (hid) return true;
     return new Promise(r => { const s = document.createElement('script'); s.src = root + 'ads/adsbygoogle.js'; s.onload = () => r(false); s.onerror = () => r(navigator.onLine); document.head.append(s); });
   }
-  if (dlg && cfg.adblock !== 'off') {
-    const strict = cfg.adblock === 'strict', week = 6048e5;
+  if (dlg) (window.Site ? window.Site.ready : Promise.resolve({})).then(site => {
+    const mode = site.adblock || cfg.adblock; if (mode === 'off') return;
+    const strict = mode === 'strict', week = 6048e5;
     $('#ad-later').hidden = strict;
     dlg.addEventListener('cancel', e => { if (strict) e.preventDefault(); });
     $('#ad-later').addEventListener('click', () => { store.set('adnote', Date.now()); dlg.close(); });
     $('#ad-reload').addEventListener('click', () => location.reload());
     blocked().then(b => { if (b && (strict || Date.now() - store.get('adnote', 0) > week)) dlg.showModal(); });
-  }
+  });
 })();

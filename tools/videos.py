@@ -24,7 +24,53 @@ READ=[('6X','6 single crochet, one in each stitch. Uses 6 stitches, gives 6.'),(
 FLOWER=[('Round 1','In a magic ring, (ch 2, 2 dc, ch 2, sl st into the ring) 5 times. That makes 5 petals.'),('Finish','Pull the ring closed, cut the yarn and leave a 15 cm tail for sewing. Add a yellow knot or small bead in the middle.')]
 CORD=[('Cord','ch 50, or until the chain goes around the neck with about 8 cm left over on each side.'),('Finish','Cut the yarn and pull it through. Tie a small knot at each end and trim.')]
 
+HEAD=[('Round 1','6 sc in a magic ring. (6)'),('Round 2','inc in each st. (12)'),('Round 3','(sc, inc) 6 times. (18)'),('Round 4','(sc, inc, sc) 6 times. (24)'),('Round 5','(3 sc, inc) 6 times. (30)'),('Rounds 6 to 10','sc in each st. (30)'),('Round 11','(4 sc, dec) 5 times. (25)'),('Round 12','7 sc, (dec, sc) 4 times, 6 sc. (21)'),('Rounds 13 and 14','sc in each st. (21)'),('Change color','Change to white. Work rounds 15 to 18 in the back loops only.'),('Round 15','(3 sc, inc, 3 sc) 3 times. (24)'),('Round 16','(sc, dec, sc) 6 times. (18)'),('Round 17','(sc, dec) 6 times. Stuff the head. (12)'),('Round 18','6 dec. Close the hole. (6)')]
+SBODY=[('Round 1','6 sc in a magic ring. (6)'),('Round 2','Back loops: inc in each st. (12)'),('Round 3','(sc, inc) 6 times. (18)'),('Round 4','Back loops: (sc, inc, sc) 6 times. (24)'),('Round 5','(3 sc, inc) 6 times. (30)'),('Rounds 6 to 10','sc in each st. Rounds 6, 8 and 10 in the back loops, rounds 7 and 9 in both loops. (30)'),('Round 11','(3 sc, dec) 6 times. (24)'),('Round 12','Back loops: (sc, dec, sc) 6 times. (18)'),('Round 13','(sc, dec) 6 times. Stuff the body. (12)'),('Round 14','Back loops: 6 dec. Leave a long tail to sew the body to the head. (6)')]
+WOOL=[('On the head','Join white yarn in a free front loop. (ch 5, sl st in the next front loop) all the way around, on every white round.'),('On the body','Do the same in the free front loops you left on the body, until every loop is used.')]
+ARMS=[('Round 1','6 sc in a magic ring. (6)'),('Round 2','inc in each st. (12)'),('Round 3','6 dec. (6)'),('Round 4','3 dec. (3)'),('Finish','Close the top, then ch 10 for the thin arm. Leave a long tail for sewing.')]
+LEGS=[('Round 1','6 sc in a magic ring. (6)'),('Round 2','inc in each st. (12)'),('Round 3','sc in each st. (12)'),('Round 4','6 dec. (6)'),('Round 5','3 dec. (3)'),('Finish','Close the top, then ch 10 for the thin leg. Leave a long tail for sewing.')]
+EARS=[('Round 1','6 sc in a magic ring. (6)'),('Round 2','inc in each st. (12)'),('Round 3','(sc, inc) 6 times. (18)'),('Rounds 4 to 6','sc in each st. (18)'),('Round 7','(sc, dec) 6 times. (12)'),('Round 8','6 dec. Leave a tail for sewing. (6)')]
+EYES=[('White part','3 sc in a magic ring, with white yarn. Pull the ring closed and leave a tail.'),('Pupil','Add a small black bead or safety eye in the middle.')]
+SHEEP_NEED=['Yarn in one main color for the face, ears, arms and legs','White yarn for the wool and the eyes','A crochet hook that makes tight stitches with your yarn','2 small black beads or safety eyes','Toy stuffing','A stitch marker, yarn needle and scissors']
+
 VIDEOS=[
+dict(slug='crochet-sheep-pattern',id='bpZA3pfvSTg',short=True,photo=True,img='crochet-sheep',name='Crochet sheep with a loopy coat',line='Chubby, woolly and easy to recolor',
+ title='Crochet sheep with a loopy wool coat',desc='The full written pattern for the crochet sheep in our video: head, body, arms, legs, ears and eyes, with stitch counts for every round and a free PDF.',
+ lead='Long ears, surprised eyes and a coat made of little chain loops. Here is the whole pattern from the video, round by round.',
+ facts=[('Level','Easy to intermediate'),('Video','15 seconds'),('Pieces','Head, body, 2 arms, 2 legs, 2 ears, 2 eyes')],
+ blocks=[('h','Meet the sheep'),
+ ('p','This sheep looks busier than it is. Under the wool there is a plain ball for the body and a plain ball for the head. The curls come last: short loops of chain stitches, worked into loops you left free on purpose.'),
+ ('p','The arms and legs are small balls on a thin chain, so they dangle. The ears are long and soft and sit low on the head. Put the two eyes close together and it looks like it has just heard some very big news.'),
+ ('svg','<img src="../img/crochet-sheep-colors.webp" alt="Four crochet sheep in gift boxes, in green, blue, pink and brown" width="900" height="1200" loading="lazy" style="border-radius:14px;max-width:520px;width:100%;margin:auto">','The same pattern in green, blue, pink and brown. Only the main color changes.'),
+ ('h','What you need'),('ul',SHEEP_NEED),
+ ('p','Our pattern does not ask for one exact yarn. Use any smooth yarn you like, and the same thickness for both colors. Choose a hook 1 to 2 mm smaller than the yarn label says, so the stuffing does not show. Thicker yarn gives a bigger sheep.'),
+ ('h','Words used in this pattern'),
+ ('table',('Short form','What to do, in US terms'),[('sc','Single crochet'),('inc','Increase: 2 sc in the same stitch'),('dec','Decrease: crochet 2 stitches together'),('ch','Chain'),('sl st','Slip stitch'),('Back loop','The half of the stitch that is further away from you'),('Front loop','The half of the stitch that is closer to you')]),
+ ('p','Work in a spiral and do not join the rounds. Put a marker in the first stitch and move it up each time. The number in brackets is how many stitches you should have at the end.'),
+ ('h','The one trick that makes the wool'),
+ ('p','Every stitch has two loops on top. On most white rounds you crochet into the back loop only. The front loop stays empty on the outside, like a tiny handle. When the piece is finished, you go back and fill every handle with a loop of 5 chains. That is the whole coat.'),
+ ('p','So if you forget to work a round in the back loops, there is nowhere to put the wool. Check this before you go on to the next round.'),
+ ('h','Crochet the pieces'),
+ ('steps','Head (make 1, start with the main color)',HEAD),
+ ('note','Using safety eyes? Put them in before you stuff and close the head. Beads can be sewn on at the end.'),
+ ('steps','Body (make 1, white)',SBODY),
+ ('steps','Wool',WOOL),
+ ('steps','Arms (make 2, main color)',ARMS),
+ ('steps','Legs (make 2, main color)',LEGS),
+ ('steps','Ears (make 2, main color)',EARS),
+ ('steps','Eyes (make 2, white)',EYES),
+ ('p','Do you want bigger eyes, like a very surprised sheep? Work more than 3 stitches into the ring. Make both eyes the same.'),
+ ('h','Put it together'),
+ ('ol',['Finish the wool on the head and body before you sew anything. It is easier to hold the pieces one at a time.','Sew the body to the head with the long tail. Go around twice, so the head does not wobble.','Flatten the ears, fold each one a little at the top, and sew them just under the edge of the white wool.','Pin the eyes close together, right under the wool. Look at the face from the front, then sew them on.','Sew the arms to the sides, near the top of the body, and the legs underneath. Hide the ends inside the body.','For pink cheeks, rub on a little powder blush with a cotton bud.']),
+ ('h','If something looks wrong'),
+ ('table',('What you see','What to do'),[('The stuffing shows','Use a smaller hook. The wool hides a lot on the body, but not on the face.'),('There are bald spots','Look for a front loop you skipped and add a loop of 5 chains.'),('The wool looks messy','Keep the chains the same size. Pull each loop gently down when you finish a round.'),('The head falls forward','Put more stuffing at the neck and sew around it again.'),('The count is wrong in round 12','It should be 7 sc, then (dec, sc) 4 times, then 6 sc. You end with 21.')]),
+ ('h','Make it yours'),
+ ('ul',['<strong>Change the color:</strong> pink, green, blue and brown are all in our video. Black or grey looks like a classic sheep.','<strong>Softer coat:</strong> use 4 chains for short curls, or 7 for long ones.','<strong>Bag charm:</strong> use thin yarn and sew a key loop firmly into the top of the head.','<strong>A gift:</strong> lay it in a box with tissue paper and a small card, as in the video.']),
+ ('h','Questions people ask'),
+ ('p','<strong>Can a beginner make it?</strong> Yes, if you can already crochet in rounds. New to that? Learn the magic ring and the decrease on our <a href="../stitches.html">stitches page</a> first.'),
+ ('p','<strong>Can I sell the sheep I make?</strong> Yes, you can sell the ones you crochet by hand. Please do not resell the pattern or the PDF.'),
+ ('p','<strong>Is it safe for a small child?</strong> Not with beads or safety eyes, and the loops can catch little fingers. For children under three, leave out the beads, embroider the eyes and skip the wool loops.')],
+ dl=dict(title='Crochet sheep with a loopy coat',file='crochetto-crochet-sheep',what='The full pattern: materials, every round with stitch counts, the wool, and how to put it together',blocks=[('h','You need'),('ul',SHEEP_NEED),('p','US terms. sc = single crochet, inc = 2 sc in one stitch, dec = 2 stitches together, ch = chain, sl st = slip stitch. Back loop = the half of the stitch further away from you. Work in a spiral. Numbers in brackets are stitch counts.'),('steps','Head (make 1, start with the main color)',HEAD),('steps','Body (make 1, white)',SBODY),('steps','Wool',WOOL),('steps','Arms (make 2)',ARMS),('steps','Legs (make 2)',LEGS),('steps','Ears (make 2)',EARS),('steps','Eyes (make 2)',EYES),('p','<strong>Put it together.</strong> Sew the body to the head. Sew the ears under the edge of the wool, the eyes close together below it, the arms to the sides and the legs underneath. Keep beads and small parts away from children under three.')])),
 dict(slug='christmas-tree-keychain',id='pHBYBn7c-aY',short=False,img='video-tree',name='Christmas tree keychain',line='A half circle that folds into a tree',
  title='How to crochet a Christmas tree keychain',desc='A full written guide to our Christmas tree keychain video: every row with stitch counts, the lace edge, the trunk, the star, and fixes for common mistakes.',
  lead='One half circle, one fold, and you have a Christmas tree. Watch the video first, then use this guide to check every row.',

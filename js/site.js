@@ -23,7 +23,8 @@
       document.querySelector('.top').after(b);
     }
     const hide = s.hidden || [];
-    if (hide.length) document.querySelectorAll('main a[href]').forEach(a => { if (hide.some(h => a.href.endsWith('/' + h + '.html'))) { const li = a.closest('.cards>li'); if (li) li.remove(); } });
+    if (hide.length) document.querySelectorAll('main a[href]').forEach(a => { if (hide.some(h => a.href.endsWith('/' + h + '.html'))) { const li = a.closest('.cards>li'); if (li) li.remove(); else if (a.closest('.text')) a.replaceWith(...a.childNodes); } });
+    const packs = document.querySelector('[data-pats]'); if (packs) { const none = !packs.children.length; document.querySelectorAll('[data-needs]').forEach(x => { x.hidden = none; }); document.querySelectorAll('[data-without]').forEach(x => { x.hidden = !none; }); }
     if (slug && hide.includes(slug)) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); const p = document.createElement('div'); p.className = 'wrap page'; const h = document.createElement('h1'); h.textContent = 'This page is taking a break'; const a = document.createElement('a'); a.className = 'btn'; a.href = root + 'patterns.html'; a.textContent = 'See the patterns'; p.append(h, a); document.querySelector('main').replaceChildren(p); return; }
     if (slug && (s.edited || []).includes(slug)) {
       try { const [d, R] = await Promise.all([get('pages/' + slug.replace('/', '__')), import(new URL('posts.js', here).href)]); R.apply(document, d); document.title = d.title + ' | Crochetto'; dispatchEvent(new Event('crochetto:edited')); } catch { /* keep the original page */ }

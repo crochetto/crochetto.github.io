@@ -49,6 +49,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <meta name="description" content="{e(desc)}">
 {'<link rel="canonical" href="'+url+'">' if index else '<meta name="robots" content="noindex">'}
 <meta property="og:site_name" content="Crochetto"><meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}{img}"><meta name="twitter:card" content="summary_large_image">
+<meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" href="{r}img/favicon.png"><link rel="apple-touch-icon" href="{r}img/icon-180.png">
 <link rel="preload" href="{r}fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>

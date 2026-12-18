@@ -10,8 +10,8 @@ service cloud.firestore {
     // Posts and videos: everyone reads, only an owner writes. Drafts: only an owner sees them.
     function goodPost() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['title', 'text', 'video', 'cover', 'at', 'tag', 'sum', 'pin']) && d.keys().hasAll(['title', 'text', 'video', 'cover', 'at'])
-        && d.get('tag', '') is string && d.get('tag', '').size() <= 30 && d.get('sum', '') is string && d.get('sum', '').size() <= 200 && d.get('pin', false) is bool
+      return d.keys().hasOnly(['title', 'text', 'video', 'cover', 'at', 'tag', 'sum', 'pin', 'kw']) && d.keys().hasAll(['title', 'text', 'video', 'cover', 'at'])
+        && d.get('tag', '') is string && d.get('tag', '').size() <= 30 && d.get('sum', '') is string && d.get('sum', '').size() <= 200 && d.get('pin', false) is bool && d.get('kw', '') is string && d.get('kw', '').size() <= 300
         && d.title is string && d.title.size() > 0 && d.title.size() <= 140
         && d.text is string && d.text.size() <= 60000
         && d.video is string && d.video.size() <= 11
@@ -37,7 +37,7 @@ service cloud.firestore {
     match /pages/{id} {
       allow read: if true;
       allow delete: if owner();
-      allow create, update: if owner() && request.resource.data.keys().hasOnly(['title', 'lead', 'text', 'at']) && request.resource.data.text is string && request.resource.data.text.size() <= 80000;
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['title', 'lead', 'text', 'kw', 'at']) && request.resource.data.text is string && request.resource.data.text.size() <= 80000;
     }
     match /site/{id} {
       allow read: if true;

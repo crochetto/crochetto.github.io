@@ -7,14 +7,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard | Crochetto</title>
 <meta name="description" content="Owner dashboard.">
+
 <meta name="robots" content="noindex">
 <meta property="og:site_name" content="Crochetto"><meta property="og:type" content="website"><meta property="og:title" content="Dashboard | Crochetto"><meta property="og:description" content="Owner dashboard."><meta property="og:url" content="https://crochetto.github.io/admin.html"><meta property="og:image" content="https://crochetto.github.io/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=923a36de">
-
+<link rel="stylesheet" href="css/site.css?v=9709714a">
+<link rel="alternate" type="application/rss+xml" title="Crochetto" href="feed.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -46,6 +47,7 @@
 <div class="f" id="link-row" hidden><label class="l" for="link">YouTube link</label><input type="text" id="link" inputmode="url" placeholder="https://youtu.be/..."></div>
 <div class="f only-post"><label class="l" for="pic" id="pic-label">Cover picture (optional)</label><input type="file" id="pic" accept="image/*" style="max-width:100%"> <button class="btn line" type="button" id="pic-off" hidden style="margin-top:10px">Remove cover</button></div>
 <div class="f"><label class="l" for="body">Text</label><div class="bar-tools" role="toolbar" aria-label="Add to the text"><button type="button" data-ins="h">Heading</button><button type="button" data-ins="b">Bold</button><button type="button" data-ins="l">List</button><button type="button" data-ins="s">Steps</button><button type="button" data-ins="t">Table</button><button type="button" data-ins="n">Note</button><button type="button" data-ins="a">Link</button><button type="button" data-ins="p">Picture</button><button type="button" data-ins="v">Video</button></div><textarea id="body" maxlength="60000" style="min-height:420px"></textarea><small id="count"></small></div>
+<div class="seo"><h2>Google search</h2><p>Only you see this part. Readers never see these words on the page.</p><div class="f"><label class="l" for="kw">Keywords, separated by commas. Put the most important one first</label><textarea id="kw" maxlength="300" style="min-height:90px" placeholder="crochet bunny pattern free, easy crochet bunny"></textarea></div><button class="btn line" type="button" id="kw-add">Suggest keywords</button><ul id="seo-list" class="checks" aria-live="polite"></ul></div>
 <details class="only-post" id="more-opts"><summary>More options</summary><div class="f"><label class="l" for="tag">Category</label><input type="text" id="tag" maxlength="30" list="tags" placeholder="Toys, Tips, News"><datalist id="tags"><option>Toys</option><option>Wear</option><option>Home</option><option>Holiday</option><option>Tips</option><option>News</option></datalist></div><div class="f"><label class="l" for="sum">Short summary, shown on the card and in Google</label><textarea id="sum" maxlength="200" style="min-height:80px"></textarea></div><div class="f"><label class="l" for="when">Publish date and time</label><input type="datetime-local" id="when"><small>Leave it empty to publish now. Choose a later time to schedule the post.</small></div><label><input type="checkbox" id="pin"> Keep this post at the top</label></details>
 <div class="row" style="margin-top:22px"><button class="btn" type="submit" id="publish">Publish</button><button class="btn line only-post" type="button" id="draft">Save draft</button></div></form>
 <div class="panel see"><p style="color:var(--soft)">Preview</p><div id="preview" class="guide"></div></div></div></div>
@@ -69,6 +71,6 @@
 <div><h2>Crochetto</h2><a href="about.html">About us</a><a href="contact.html">Contact us</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
 </div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
 <dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.png" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
-<script src="js/config.js?v=923a36de"></script><script src="js/site.js?v=923a36de"></script><script src="js/patterns.js?v=923a36de"></script><script src="js/main.js?v=923a36de"></script><script type="module" src="js/admin.js?v=923a36de"></script>
+<script src="js/config.js?v=9709714a"></script><script src="js/site.js?v=9709714a"></script><script src="js/patterns.js?v=9709714a"></script><script src="js/main.js?v=9709714a"></script><script type="module" src="js/admin.js?v=9709714a"></script>
 </body>
 </html>

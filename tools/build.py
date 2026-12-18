@@ -17,6 +17,10 @@ def download(f, what):
 P = json.loads((ROOT / 'tools/patterns.json').read_text())
 sys.path.insert(0, str(ROOT / 'tools'))
 from videos import VIDEOS
+from seo import SEO, DATES
+import markup, datetime
+_f = ROOT / 'tools/posts.json'; POSTS = json.loads(_f.read_text()) if _f.exists() else dict(posts=[], hidden=[])
+HIDDEN = {h + '.html' for h in POSTS['hidden']}; POSTS = POSTS['posts']
 S = json.loads((ROOT / 'tools/stitches.json').read_text())
 
 if ADSENSE:  # Google does not publish a fixed list of ad hosts, so ads need a wider policy
@@ -27,19 +31,28 @@ NAV = [('patterns.html', 'Patterns'), ('stitches.html', 'Stitches'), ('picture-t
 urls = []
 MOD = ('account.js', 'posts.js', 'admin.js')   # loaded as modules
 
-def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, ld=None, ads=True):
+def crumbs(*l): return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (n, u) in enumerate([('Crochetto', ''), *l])]}
+ORG = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Crochetto', 'url': SITE, 'logo': SITE + 'img/icon-180.png', 'sameAs': ['https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/']}
+made = {}
+def OGI(img, p): return SITE + (p['cover'] or 'img/share.jpg') if p and (p['cover'] or not p['video']) else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p else SITE + img
+def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, ld=(), ads=True, kw='', post=None):
+    if path in SEO:
+        title, desc, h1, kw = SEO[path]
+        if h1: body = re.sub(r'(<h1[^>]*>).*?(</h1>)', lambda m: m[1] + h1 + m[2], body, count=1, flags=re.S)
     r = '/' if path == '404.html' else '../' * path.count('/')
     if path == '404.html': r = SITE
     cur = lambda h: ' aria-current="page"' if h == path else ''
     nav = ''.join(f'<a href="{r}{h}"{cur(h)}>{t}</a>' for h, t in NAV)
     url = SITE + ('' if path == 'index.html' else path)
+    if path in HIDDEN: index = False
     if index: urls.append(url)
+    graph = json.dumps({'@context': 'https://schema.org', '@graph': [ORG, *ld]}, ensure_ascii=False).replace('<', '\\u003c') if index else ''
     head = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE}" crossorigin="anonymous"></script>' if ADSENSE and ads else ''
     foot = ''.join(f'<script src="{r}js/{s}"></script>' if s not in MOD else f'<script type="module" src="{r}js/{s}"></script>' for s in ('config.js', 'site.js', *scripts))
     foot = foot.replace(f'<script type="module"', f'<script src="{r}js/main.js"></script><script type="module"', 1) if set(scripts) & set(MOD) else foot + f'<script src="{r}js/main.js"></script>'
     if 'studio.js' in scripts: foot = foot.replace(f'<script src="{r}js/studio.js"></script>', '') + f'<script src="{r}js/studio.js"></script>'
     doc = f'''<!DOCTYPE html>
-<html lang="en" data-root="{r}" data-page="{path[:-5] if path.startswith(('videos/', 'patterns/')) else ''}">
+<html lang="en" data-root="{r}" data-page="{path[:-5] if path.startswith(('videos/', 'patterns/')) else ''}"{f' data-post="{post["id"]}" data-rev="{post["rev"]}"' if post else ''}>
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
@@ -47,14 +60,15 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-{'<link rel="canonical" href="'+url+'">' if index else '<meta name="robots" content="noindex">'}
-<meta property="og:site_name" content="Crochetto"><meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}{img}"><meta name="twitter:card" content="summary_large_image">
+{f'<meta name="keywords" content="{e(kw)}">' if kw else ''}
+{'<link rel="canonical" href="'+url+'"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">' if index else '<meta name="robots" content="noindex">' if path != 'post.html' else ''}
+<meta property="og:site_name" content="Crochetto"><meta property="og:type" content="{'article' if path.startswith(('videos/', 'patterns/', 'posts/')) else 'website'}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{OGI(img, post)}"><meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" href="{r}img/favicon.png"><link rel="apple-touch-icon" href="{r}img/icon-180.png">
 <link rel="preload" href="{r}fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}css/site.css">
-{head}{'<script type="application/ld+json">'+json.dumps(ld)+'</script>' if ld else ''}
+{head}{'<script type="application/ld+json">'+graph+'</script>' if graph else ''}<link rel="alternate" type="application/rss+xml" title="Crochetto" href="{r}feed.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -74,12 +88,17 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 </html>
 '''
     doc = re.sub(r'(src|href)="([^":]*(?:js|css)/[\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={VER}"', doc)
+    made[path] = hashlib.sha1(re.sub(r'\?v=\w+', '', doc).encode()).hexdigest()[:12]
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
 
 # YouTube's own player and play button. Never add autoplay or a custom play button: YouTube does not count those plays as views.
 # UPLOADS is the channel's automatic list of every upload, newest first, so new videos appear here by themselves.
 SUB = YT + '?sub_confirmation=1'
 VID = f'''<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list={UPLOADS}&amp;rel=0" title="Crochetto videos on YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'''
+def day(iso): d = datetime.date.fromisoformat(iso[:10]); return f'{d:%B} {d.day}, {d.year}'
+def pimg(p): return '{r}' + p['cover'] if p['cover'] else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p['video'] else '{r}img/share.jpg'
+def psum(p): t = p['sum'] or markup.plain(p['text']); return t if len(t) <= 158 else t[:155].rsplit(' ', 1)[0] + '...'
+def ptile(p): return f'''<li><a class="tile" href="{{r}}posts/{p['slug']}.html"><img src="{pimg(p)}" alt="" loading="lazy"><b>{e(p['title'])}</b><span>{e(p['sum'] or (p['tag'] or ('Video' if p['video'] else 'Post')) + ', ' + day(p['at']))}</span></a></li>'''
 AD = '<aside class="ad wrap" hidden aria-label="Advertisement"><small>Advertisement</small></aside>'
 def card(k, h='h3'):
     p = P[k]
@@ -94,14 +113,15 @@ page('index.html', 'Crochetto: free crochet patterns, stitches and a picture-to-
 <section class="band vest edge"><div class="wrap split wide"><div class="demo" role="img" aria-label="The Crochetto kitty, half as colored squares and half as crochet stitches"><canvas id="demo-flat"></canvas><canvas id="demo-stitch"></canvas></div><div><h2>Turn any picture into stitches</h2><p>Choose a photo or a drawing, set how many stitches wide and how many yarn colors, and get a chart with every row written out. Your picture stays on your own device.</p><a class="btn brass" href="picture-to-stitches.html">Try your picture</a></div></div></section>
 {AD}
 <section class="band"><div class="wrap"><div class="head"><h2>Four stitches to start with</h2><p>Know these and you can make most of our patterns.</p></div><ul class="cards">{''.join(stitch(s) for s in S if s['name'] in ('Chain','Single crochet','Double crochet','Magic ring'))}</ul><p style="margin-top:36px"><a class="btn" href="stitches.html">See all {len(S)} stitches</a></p></div></section>
-<section class="band" data-hide-empty hidden style="padding-top:0"><div class="wrap"><div class="head"><h2>New from Crochetto</h2><a class="btn" href="news.html">All posts and videos</a></div><ul class="cards" id="posts" data-size="4"></ul></div></section>
+<section class="band" data-hide-empty {'' if POSTS else 'hidden'} style="padding-top:0"><div class="wrap"><div class="head"><h2>New from Crochetto</h2><a class="btn" href="news.html">All posts and videos</a></div><ul class="cards" id="posts" data-size="4">{''.join(ptile(p) for p in POSTS[:4])}</ul></div></section>
 <section class="band yarn"><div class="wrap split wide">{VID}<div><h2>Watch it being made</h2><p>Our newest video is ready to play right here. Open the list in the player for the rest, and tell us in the comments what to make next.</p><div class="row"><a class="btn" href="news.html">Read the video guides</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{PIN}" rel="noopener">Crochetto on Pinterest</a></div></div></div></section>
 <section class="band bow"><div class="wrap split"><div><h2>Keep your place in every pattern</h2><p>With a free account, your saved patterns and the rows you have ticked off follow you from phone to laptop.</p><a class="btn brass" href="account.html">Create a free account</a></div><ul style="font-size:1.15rem;margin:0"><li>Save the cards you want to make</li><li>Tick off rows and come back to the right one</li><li>Delete your account yourself, whenever you like</li></ul></div></section>''',
- ('fabric.js', 'mascot.js', 'posts.js'), ld={"@context": "https://schema.org", "@type": "WebSite", "name": "Crochetto", "url": SITE, "publisher": {"@type": "Organization", "name": "Crochetto", "logo": SITE + "img/icon-180.png", "sameAs": [YT, PIN]}})
+ ('fabric.js', 'mascot.js', 'posts.js'), ld=[{'@type': 'WebSite', '@id': SITE + '#site', 'name': 'Crochetto', 'url': SITE, 'publisher': {'@id': SITE + '#org'}}])
 
 kinds = ['Toys', 'Home', 'Wear', 'Holiday']
 page('patterns.html', 'Free crochet patterns | Crochetto', 'Eight free beginner crochet patterns: a button-eye kitty, ribbon bow, mushroom, bell, coaster, headband and more.', f'''
-<section class="page"><div class="wrap"><h1>Free patterns</h1><p class="lead">Small projects with every round counted. Press a card to turn it over.</p><div class="filters" role="group" aria-label="Show"><button type="button" data-f="all" aria-pressed="true">All</button>{''.join(f'<button type="button" data-f="{k}" aria-pressed="false">{k}</button>' for k in kinds)}</div><ul class="cards">{''.join(card(k, 'h2') for k in P)}</ul></div></section>{AD}''')
+<section class="page"><div class="wrap"><h1>Free patterns</h1><p class="lead">Small projects with every round counted. Press a card to turn it over.</p><div class="filters" role="group" aria-label="Show"><button type="button" data-f="all" aria-pressed="true">All</button>{''.join(f'<button type="button" data-f="{k}" aria-pressed="false">{k}</button>' for k in kinds)}</div><ul class="cards">{''.join(card(k, 'h2') for k in P)}</ul></div></section>{AD}
+<section class="band yarn"><div class="wrap split" style="align-items:start"><div class="text"><h2 style="margin-top:0">Which pattern should you make first?</h2><p><strong>Never held a hook?</strong> Start with the <a href="patterns/ribbon-bow.html">crochet bow</a>. It is a rectangle in single crochet, and any small mistake hides in the folds.</p><p><strong>Want something useful?</strong> The <a href="patterns/lemon-peel-cloth.html">dishcloth</a> repeats one easy row, and the <a href="patterns/striped-mug-sleeve.html">mug cozy</a> teaches you to change color.</p><p><strong>Ready for rounds?</strong> The <a href="patterns/vest-green-coaster.html">round coaster</a> takes four of them. After that, try amigurumi with the <a href="patterns/pocket-mushroom.html">mushroom</a> or the <a href="patterns/button-eye-kitty.html">cat keychain</a>.</p></div><div class="text"><h2 style="margin-top:0">What you get with every pattern</h2><ul><li>Written steps in US crochet terms, with the stitch count after each row</li><li>The hook size, yarn weight, time and finished size</li><li>Boxes to tick, so you never lose your place</li><li>A free PDF to print</li></ul><p>New to the words? Keep <a href="stitches.html">the stitch guide</a> open in another tab. For Christmas, see the <a href="videos/christmas-tree-keychain.html">tree keychain with video</a> and the <a href="patterns/little-brass-bell.html">bell ornament</a>.</p></div></div></section>''', ld=[crumbs(('Patterns', 'patterns.html')), {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': SITE + f'patterns/{k}.html', 'name': P[k]['name']} for i, k in enumerate(P)]}])
 
 for k, p in P.items():
     parts = ''.join(f"<h3>{s['t']}</h3>" + (f"<p>{s['n']}</p>" if s.get('n') else '') + '<ul class="steps">' + ''.join(f'<li><label><input type="checkbox"><b>{a}</b><span>{b}</span></label></li>' for a, b in s['r']) + '</ul>' for s in p['parts'])
@@ -110,7 +130,7 @@ for k, p in P.items():
 <section class="vest edge"><div class="wrap phead" style="padding:56px 0 66px"><img src="{{r}}img/{k}.webp" alt="{e(p['name'])}, drawn in crochet stitches" width="616" height="616"><div><h1 style="font-size:clamp(2.2rem,5vw,3.6rem)" id="e-title">{p['name']}</h1><p class="lead" id="e-lead">{p['desc']}</p><dl class="facts"><div><dt>Level</dt><dd>{p['level']}</dd></div><div><dt>Time</dt><dd>{p['time']}</dd></div><div><dt>Finished size</dt><dd>{p['size']}</dd></div></dl><div class="row no-print"><a class="btn brass" href="#work">Start making</a><button class="btn line" type="button" data-save="{k}">Save pattern</button><button class="btn line" type="button" id="print">Print</button></div></div></div></section>
 <section class="band" id="work"><div class="wrap sheet" data-pattern="{k}"><aside><h2 style="font-size:1.5rem">You need</h2><ul>{''.join(f'<li>{m}</li>' for m in p['need'])}</ul><h2 style="font-size:1.5rem">Stitches used</h2><p>{p['uses']}. US terms. <a href="{{r}}stitches.html">How to make them</a></p><div class="no-print"><h2 style="font-size:1.5rem">Your progress</h2><div class="bar"><i></i></div><p id="done" aria-live="polite"></p><button class="btn line" type="button" id="restart">Start over</button></div></aside>
 <div><div id="e-body"><h2>Make it</h2><p>{p['how']}</p>{parts}<h3>Finishing</h3><ol>{''.join(f'<li>{x}</li>' for x in p['finish'])}</ol>{f'<p class="note">{p["safe"]}</p>' if p.get('safe') else ''}</div>{download('crochetto-' + k, 'The full ' + p['name'].lower() + ' pattern: materials, every row with stitch counts, and finishing')}</div></div></section>{AD}
-<section class="band yarn no-print"><div class="wrap"><h2>Make another</h2><ul class="cards">{''.join(card(x) for x in others[:4])}</ul></div></section>''', img='img/share.jpg')
+<section class="band yarn no-print"><div class="wrap"><h2>Make another</h2><ul class="cards">{''.join(card(x) for x in others[:4])}</ul></div></section>''', img=f'img/share/{k}.jpg', ld=[crumbs(('Patterns', 'patterns.html'), (p['name'], f'patterns/{k}.html')), {'@type': 'HowTo', 'name': SEO[f'patterns/{k}.html'][2], 'description': SEO[f'patterns/{k}.html'][1], 'image': SITE + f'img/share/{k}.jpg', 'supply': [{'@type': 'HowToSupply', 'name': x} for x in p['need']], 'step': [{'@type': 'HowToSection', 'name': x['t'], 'itemListElement': [{'@type': 'HowToStep', 'name': a, 'text': b} for a, b in x['r']]} for x in p['parts']] + [{'@type': 'HowToSection', 'name': 'Finishing', 'itemListElement': [{'@type': 'HowToStep', 'text': x} for x in p['finish']]}]}])
 
 def render(blocks, toc=None):
     out = ''; n = 0
@@ -127,6 +147,7 @@ def render(blocks, toc=None):
         elif k == 'svg': out += f'<figure>{b[1]}' + (f'<figcaption>{b[2]}</figcaption>' if b[2] else '') + '</figure>'
     return out
 def vtile(v): return f'''<li><a class="tile" href="{{r}}videos/{v['slug']}.html"><img src="{{r}}img/{v['img']}.webp" alt="" width="616" height="616" loading="lazy"><b>{v['name']}</b><span>{v['line']}</span></a></li>'''
+def video_ld(i, t, d, date=None, secs=None): return {'@type': 'VideoObject', 'name': t, 'description': d, 'thumbnailUrl': [f'https://i.ytimg.com/vi/{i}/hqdefault.jpg'], 'embedUrl': f'https://www.youtube.com/embed/{i}', 'contentUrl': f'https://www.youtube.com/watch?v={i}', **({'uploadDate': date} if date else {}), **({'duration': f'PT{secs // 60}M{secs % 60}S'} if secs else {})}
 PROG = '''<div class="no-print"><h2 style="font-size:1.4rem">Your progress</h2><div class="bar"><i></i></div><p id="done" aria-live="polite"></p><button class="btn line" type="button" id="restart">Start over</button></div>'''
 for v in VIDEOS:
     toc = []; body = render(v['blocks'], toc); words = len(re.sub('<[^>]+>', ' ', body).split())
@@ -134,7 +155,7 @@ for v in VIDEOS:
 <section class="vest edge"><div class="wrap split {'short' if v['short'] else 'wide'}" style="padding:56px 0 70px"><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{v['id']}?rel=0" title="{e(v['title'])}" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><div><h1 style="font-size:clamp(2.2rem,4.6vw,3.5rem)" id="e-title">{v['title']}</h1><p class="lead" id="e-lead">{v['lead']}</p><dl class="facts">{''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in v['facts'])}<div><dt>Reading time</dt><dd>{max(1, round(words / 200))} minutes</dd></div></dl><div class="row"><a class="btn brass" href="#s1">Read the guide</a><a class="btn line" href="#download">Go to the download</a></div></div></div></section>
 <section class="band"><div class="wrap sheet" data-pattern="video-{v['slug']}"><aside><h2 style="font-size:1.4rem">In this guide</h2><ul class="toc">{''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in toc)}<li><a href="#download">Download details</a></li></ul>{PROG if 'class="steps"' in body else ''}</aside>
 <article class="guide"><div id="e-body">{body}</div><p class="row" style="margin-top:34px"><a class="btn" href="https://www.youtube.com/watch?v={v['id']}" rel="noopener">Like or comment on YouTube</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe</a></p>{download(v['dl']['file'], v['dl']['what'])}</article></div></section>{AD}
-<section class="band yarn"><div class="wrap"><h2>More to watch and make</h2><ul class="cards">{''.join(vtile(x) for x in VIDEOS if x is not v)}{''.join(card(x) for x in list(P)[:2])}</ul></div></section>''')
+<section class="band yarn"><div class="wrap"><h2>More to watch and make</h2><ul class="cards">{''.join(vtile(x) for x in VIDEOS if x is not v)}{''.join(card(x) for x in list(P)[:2])}</ul></div></section>''', img=f"img/share/{v['img']}.jpg", ld=[crumbs(('Crochet videos', 'news.html'), (v['name'], f"videos/{v['slug']}.html")), {'@type': 'Article', 'headline': v['title'], 'description': v['desc'], 'image': SITE + f"img/share/{v['img']}.jpg", 'datePublished': '2026-12-18', 'author': {'@id': SITE + '#org'}, 'publisher': {'@id': SITE + '#org'}, 'mainEntityOfPage': SITE + f"videos/{v['slug']}.html"}, video_ld(v['id'], v['title'], v['desc'], *DATES.get(v['id'], (None, None)))])
 
 hooks = [('2.25 mm','B-1'),('2.75 mm','C-2'),('3.25 mm','D-3'),('3.5 mm','E-4'),('3.75 mm','F-5'),('4 mm','G-6'),('4.5 mm','7'),('5 mm','H-8'),('5.5 mm','I-9'),('6 mm','J-10'),('6.5 mm','K-10½'),('8 mm','L-11')]
 terms = [('Slip stitch (sl st)','Slip stitch (ss)'),('Single crochet (sc)','Double crochet (dc)'),('Half double crochet (hdc)','Half treble (htr)'),('Double crochet (dc)','Treble (tr)'),('Treble (tr)','Double treble (dtr)'),('Skip','Miss'),('Gauge','Tension')]
@@ -153,7 +174,8 @@ page('picture-to-stitches.html', 'Turn a picture into a crochet chart, free | Cr
 <h2 style="font-size:1.3rem;margin-top:18px">Colors</h2><p>Choose one to paint with or change.</p><div class="swatches" id="sw"></div><label class="l" for="recolor">Change this color</label><input type="color" id="recolor" style="width:100%;height:48px;border:2px solid var(--felt-deep);border-radius:12px;background:none;padding:4px">
 <h2 style="font-size:1.3rem;margin-top:22px">Your gauge over 10 cm</h2><div class="split" style="gap:12px;grid-template-columns:1fr 1fr"><div><label class="l" for="gauge">Stitches</label><input type="number" id="gauge" value="14" min="5" max="50"></div><div><label class="l" for="rgauge">Rows</label><input type="number" id="rgauge" value="16" min="5" max="60"></div></div></div>
 <div><div class="stage"><div class="scroll"><canvas id="chart" role="img" aria-label="Your crochet chart"></canvas></div></div><div class="row" style="margin:18px 0"><button class="btn" type="button" id="png">Download the chart</button><button class="btn line" type="button" id="view">Show as a grid</button><button class="btn line" type="button" id="undo">Undo</button></div><p id="size" style="font-weight:700"></p><p class="status" id="tool-status" role="status"></p></div></div></div></section>
-<section class="band yarn"><div class="wrap split wide" style="align-items:start"><div><div class="head" style="margin-bottom:16px"><h2 style="font-size:1.7rem">Every row, written out</h2><button class="btn" type="button" id="copy">Copy the rows</button></div><ul class="rows" id="rows" tabindex="0" aria-label="Written rows"></ul></div><div><h2 style="font-size:1.7rem">How to crochet from your chart</h2><ol><li>Make the starting chain, then single crochet in the second chain from the hook. Begin at the bottom right corner.</li><li>Read odd rows from right to left and even rows from left to right, because you turn your work each time.</li><li>To change color, finish the last pull-through of the stitch before with the new yarn.</li><li>Carry the unused yarn along the top of the row and crochet over it, or let it hang at the back for big blocks of one color.</li></ol><p>Simple pictures with strong shapes work best. For a photo, try 60 stitches or more and 6 to 10 colors.</p></div></div></section>''', ('fabric.js', 'mascot.js', 'studio.js'))
+<section class="band yarn"><div class="wrap split wide" style="align-items:start"><div><div class="head" style="margin-bottom:16px"><h2 style="font-size:1.7rem">Every row, written out</h2><button class="btn" type="button" id="copy">Copy the rows</button></div><ul class="rows" id="rows" tabindex="0" aria-label="Written rows"></ul></div><div><h2 style="font-size:1.7rem">How to crochet from your chart</h2><ol><li>Make the starting chain, then single crochet in the second chain from the hook. Begin at the bottom right corner.</li><li>Read odd rows from right to left and even rows from left to right, because you turn your work each time.</li><li>To change color, finish the last pull-through of the stitch before with the new yarn.</li><li>Carry the unused yarn along the top of the row and crochet over it, or let it hang at the back for big blocks of one color.</li></ol><p>Simple pictures with strong shapes work best. For a photo, try 60 stitches or more and 6 to 10 colors.</p></div></div></section>
+<section class="band"><div class="wrap split" style="align-items:start"><div class="text"><h2 style="margin-top:0">What can you make from a picture?</h2><p>The chart works for any project where one square is one single crochet: tapestry crochet bags and pillows, wall hangings, graphgan blankets, and small patches. Your pet, a logo you own, a child’s drawing or a name all make good starting pictures.</p><h2>How big will it be?</h2><p>Crochet a small square in your yarn and measure it. Type how many stitches and rows fit in 10 cm. The tool then shows the finished size and keeps the picture from looking squashed.</p></div><div class="text"><h2 style="margin-top:0">How do I choose the colors?</h2><p>Start with fewer colors than you think. Five or six is enough for most drawings. Fewer colors mean fewer yarn ends to hide, and the picture often looks cleaner.</p><h2>Is it really free?</h2><p>Yes. There is no account, no watermark and no limit. The work happens on your own device, so your picture is never uploaded. If single crochet is new to you, <a href="stitches.html">learn the stitch first</a>, then try one of our <a href="patterns.html">free patterns</a>.</p></div></div></section>''', ('fabric.js', 'mascot.js', 'studio.js'), ld=[crumbs(('Picture to crochet pattern', 'picture-to-stitches.html')), {'@type': 'WebApplication', 'name': 'Crochetto picture to crochet pattern', 'url': SITE + 'picture-to-stitches.html', 'applicationCategory': 'DesignApplication', 'operatingSystem': 'Any', 'browserRequirements': 'Requires JavaScript', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@id': SITE + '#org'}}])
 
 page('about.html', 'About us | Crochetto', 'Crochetto makes free beginner crochet patterns, stitch lessons and videos. Here is how we write them.', f'''
 <section class="bow edge"><div class="wrap split" style="padding:64px 0 74px"><div><h1>About Crochetto</h1><p class="lead">We make crochet feel possible for someone holding a hook for the first time, and fun for someone on their hundredth project.</p></div><img src="{{r}}img/button-eye-kitty.webp" alt="" width="616" height="616" style="border-radius:20px;max-width:360px;width:100%;justify-self:center"></div></section>
@@ -173,7 +195,18 @@ page('account.html', 'Join or sign in | Crochetto', 'Create a free Crochetto acc
 page('news.html', 'Posts and videos | Crochetto', 'Watch Crochetto video tutorials and read new crochet posts and tips.', f'''
 <section class="vest edge"><div class="wrap split wide" style="padding:60px 0 72px">{VID}<div><h1 style="font-size:clamp(2.3rem,5vw,3.6rem)">Posts and videos</h1><p class="lead">Press play and crochet along. New videos appear here as soon as they are on our channel.</p><div class="row"><a class="btn brass" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{YT}" rel="noopener">Open the channel</a></div></div></div></section>
 <section class="band yarn"><div class="wrap"><div class="head"><h2>Video guides</h2><p>A long guide for every video, with a free PDF at the end.</p></div><ul class="cards">{''.join(vtile(v) for v in VIDEOS)}</ul></div></section>
-<section class="band"><div class="wrap"><h2>Latest posts</h2><div class="panel" id="posts-note" hidden></div><ul class="cards" id="posts" data-size="12"></ul><p style="margin-top:34px"><button class="btn" type="button" id="more" hidden>Show more</button></p></div></section>''' + AD, ('posts.js',))
+<section class="band"><div class="wrap"><h2>Latest posts</h2><div class="panel" id="posts-note" hidden></div><ul class="cards" id="posts" data-size="12">{''.join(ptile(p) for p in POSTS[:12])}</ul><p style="margin-top:34px"><button class="btn" type="button" id="more" hidden>Show more</button></p></div></section>''' + AD, ('posts.js',))
+for f in (ROOT / 'posts').glob('*.html') if (ROOT / 'posts').exists() else []:
+    if f.stem not in {p['slug'] for p in POSTS}: f.unlink()
+for p in POSTS:
+    u = f"posts/{p['slug']}.html"; im = SITE + p['cover'] if p['cover'] else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p['video'] else SITE + 'img/share.jpg'
+    top = markup.player(p['video'], p['title']) + f'<p><a class="btn" href="https://www.youtube.com/watch?v={p["video"]}" rel="noopener">Like or comment on YouTube</a></p>' if p['video'] else f'<img src="{{r}}{p["cover"]}" alt="{e(p["title"])}" class="shot">' if p['cover'] else ''
+    txt = markup.write(p['text'], p['media'], '\0').replace('{r}', '&#123;r}').replace('\0', '{r}')
+    page(u, p['title'] + ' | Crochetto', psum(p), f'''
+<section class="page"><div class="wrap"><div id="post"><article class="text"><h1>{e(p['title']).replace('{r}', '&#123;r}')}</h1><p>{day(p['at'])}{', ' + e(p['tag']) if p['tag'] else ''}</p>{top}<div class="story">{txt}</div><section class="dl"><div><h2>Download details</h2><p>Keep this post. Press the button, then choose Save as PDF, or pick your printer.</p></div><button type="button" class="btn" id="print">Download or print</button></section></article></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="{{r}}news.html">All posts and videos</a></p></div></section>{AD}
+<section class="band yarn"><div class="wrap"><h2>More from Crochetto</h2><ul class="cards">{''.join([ptile(x) for x in POSTS if x is not p][:2])}{''.join(vtile(x) for x in VIDEOS[:2])}</ul></div></section>''', ('posts.js',), img='', kw=p['kw'], post=p, ld=[crumbs(('Posts and videos', 'news.html'), (p['title'], u)), {'@type': 'BlogPosting', 'headline': p['title'], 'description': psum(p), 'image': im, 'datePublished': p['at'], 'dateModified': max(p['rev'], p['at']), 'author': {'@id': SITE + '#org'}, 'publisher': {'@id': SITE + '#org'}, 'mainEntityOfPage': SITE + u}, *([video_ld(p['video'], p['title'], psum(p), p['at'])] if p['video'] else [])])
+(ROOT / 'posts').mkdir(exist_ok=True)
+(ROOT / 'posts/index.json').write_text(json.dumps({p['id']: p['slug'] for p in POSTS}) + '\n')
 page('post.html', 'Crochetto post', 'A post from Crochetto.', '''
 <section class="page"><div class="wrap"><div id="post"></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="news.html">All posts and videos</a></p></div></section>''', ('posts.js',), index=False)
 page('admin.html', 'Dashboard | Crochetto', 'Owner dashboard.', (ROOT / 'tools/admin.html').read_text(), ('patterns.js', 'admin.js'), index=False, ads=False)
@@ -192,7 +225,11 @@ page('terms.html', 'Terms | Crochetto', 'Simple rules for using Crochetto patter
 <section class="page"><div class="wrap text"><h1>Terms</h1><p>Last updated 18 December 2026</p><h2>Using the patterns</h2><p>Make as many as you like, for yourself, as gifts or to sell. Please do not copy, translate or sell the written patterns or pictures themselves. Share a link to the page instead.</p><h2>Your own pictures</h2><p>Charts you make from your own pictures are yours. Only use pictures you have the right to use, especially if you plan to sell the result.</p><h2>Safety</h2><p>Buttons, beads and small parts can choke a young child. For children under three, embroider details with yarn. Check handmade toys often and throw away any that come apart.</p><h2>Accounts</h2><p>Keep your password to yourself. We may close accounts used to harm the site or other people.</p><h2>No guarantee</h2><p>We work to keep patterns correct, but sizes depend on your yarn, hook and tension. The site is provided as it is.</p></div></section>''', ads=False)
 page('404.html', 'Page not found | Crochetto', 'This page does not exist.', f'''<section class="page"><div class="wrap text"><h1>This row does not exist</h1><p class="lead">The page may have moved, or the address has a typo.</p><a class="btn" href="{SITE}patterns.html">Go to the patterns</a></div></section>''', index=False, ads=False)
 
-(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{u}</loc></url>' for u in urls) + '</urlset>\n')
+_d = ROOT / 'tools/dates.json'; dates = json.loads(_d.read_text()) if _d.exists() else {}; today = datetime.date.today().isoformat()
+dates = {k: dates[k] if k in dates and dates[k][0] == h else [h, today] for k, h in made.items()}; _d.write_text(json.dumps(dates, indent=0) + '\n')
+(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{dates[u[len(SITE):] or "index.html"][1]}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+feed = [(p['title'], SITE + f"posts/{p['slug']}.html", psum(p), datetime.datetime.fromisoformat(p['at'][:19] + '+00:00')) for p in POSTS] + [(v['title'], SITE + f"videos/{v['slug']}.html", v['desc'], datetime.datetime.fromisoformat(DATES[v['id']][0])) for v in VIDEOS if v['id'] in DATES]
+(ROOT / 'feed.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Crochetto</title><link>' + SITE + '</link><description>Free crochet patterns, videos and tips</description>' + ''.join(f'<item><title>{e(t)}</title><link>{u}</link><guid>{u}</guid><description>{e(d)}</description><pubDate>{w:%a, %d %b %Y %H:%M:%S %z}</pubDate></item>' for t, u, d, w in feed) + '</channel></rss>\n')
 (ROOT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
 if ADSENSE: (ROOT / 'ads.txt').write_text(f"google.com, {ADSENSE.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n")
 c = (ROOT / 'js/config.js').read_text(); import re

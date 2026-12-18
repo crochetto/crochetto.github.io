@@ -3,6 +3,8 @@ export const V = './firebase/';
 export const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
 export const ytId = s => { const m = String(s || '').trim().match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/|^)([\w-]{11})(?:$|[?&#/])/); return m ? m[1] : ''; };
 export const cover = p => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.cover || '') ? p.cover : /^[\w-]{11}$/.test(p.video || '') ? 'https://i.ytimg.com/vi/' + p.video + '/hqdefault.jpg' : 'img/share.jpg';
+const meta = (n, v) => { let m = document.querySelector('meta[name="' + n + '"]'); if (!m) { m = el('meta', { name: n }); document.head.append(m); } m.content = v; };
+let made = {};   // posts that already have a page of their own
 const when = p => p.at && p.at.toDate ? p.at.toDate().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 /* How text becomes a page. Blank line = new paragraph, "## " and "### " = headings, "- " and "1. " = lists, "[ ] Row 1: text" = steps to tick,
@@ -64,7 +66,7 @@ export function read(body) {
 }
 /* puts an edited version into a built-in page */
 export function apply(doc, d) {
-  const body = doc.querySelector('#e-body'), figs = read(body).figs; doc.querySelector('#e-title').textContent = d.title; doc.querySelector('#e-lead').textContent = d.lead;
+  const body = doc.querySelector('#e-body'), figs = read(body).figs; doc.querySelector('#e-title').textContent = d.title; doc.querySelector('#e-lead').textContent = d.lead; meta('description', d.lead); if (d.kw) meta('keywords', d.kw);
   body.replaceChildren(write(d.text, figs)); const toc = doc.querySelector('.toc');
   if (toc) { const last = toc.lastElementChild, li = [...body.querySelectorAll('h2')].map((h, i) => { h.id = 's' + (i + 1); return el('li', {}, el('a', { href: '#' + h.id, textContent: h.textContent })); }); toc.replaceChildren(...li, last); }
 }
@@ -82,32 +84,42 @@ export function full(p) {
   a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: 'Download details' }), el('p', { textContent: 'Keep this post. Press the button, then choose Save as PDF, or pick your printer.' })), b)); return a;
 }
 export function tile(p) {
-  return el('li', {}, el('a', { className: 'tile', href: 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: p.sum || (p.tag || (p.video ? 'Video' : 'Post')) + ', ' + when(p) })));
+  return el('li', {}, el('a', { className: 'tile', href: made[p.id] ? 'posts/' + made[p.id] + '.html' : 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: p.sum || (p.tag || (p.video ? 'Video' : 'Post')) + ', ' + when(p) })));
 }
 
-const list = document.querySelector('#posts'), one = document.querySelector('#post');
-if (list || one) (async () => {
+const list = document.querySelector('#posts'), one = document.querySelector('#post'), self = document.documentElement.dataset;
+if (self.post) (async () => {            // a post with its own page: check that it is still the newest version
+  const cfg = window.CROCHETTO.firebase; if (!cfg) return;
+  try {
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/' + cfg.projectId + '/databases/(default)/documents/posts/' + self.post + '?key=' + cfg.apiKey);
+    if (r.status === 404) { one.replaceChildren(el('h1', { textContent: 'This post is no longer here' })); meta('robots', 'noindex'); return; }
+    const d = await r.json(); if (!r.ok || d.updateTime === self.rev) return;
+    const p = await window.Site.get('posts/' + self.post), at = new Date(p.at); one.replaceChildren(full({ ...p, at: { toDate: () => at } })); document.title = p.title + ' | Crochetto';
+    one.querySelectorAll('.story a').forEach(a => { const h = a.getAttribute('href'); if (/^[\w/-]+\.html/.test(h)) a.setAttribute('href', '../' + h); });
+  } catch { /* the saved page stays */ }
+})();
+else if (list || one) (async () => {
   const cfg = window.CROCHETTO.firebase, note = document.querySelector('#posts-note'), tell = t => { if (note) { note.hidden = false; note.textContent = t; } };
   if (!cfg) return tell('The first posts are on their way. Until then, try one of our free patterns.');
   try {
     const [{ initializeApp }, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore-lite.js')]);
-    const db = F.getFirestore(initializeApp(cfg));
+    const db = F.getFirestore(initializeApp(cfg)); try { made = await (await fetch('posts/index.json')).json(); } catch { /* none yet */ }
     if (one) {
-      const id = new URLSearchParams(location.search).get('id') || '', s = /^[\w-]{1,60}$/.test(id) ? await F.getDoc(F.doc(db, 'posts', id)) : null;
-      if (!s || !s.exists() || s.data().at.toDate() > new Date()) return tell('This post is not here. It may have moved or not be out yet.');
-      const p = { id: s.id, ...s.data() }; if (p.sum) document.querySelector('meta[name=description]').content = p.sum; document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); return;
+      const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace('posts/' + made[id] + '.html'); const s = /^[\w-]{1,60}$/.test(id) ? await F.getDoc(F.doc(db, 'posts', id)) : null;
+      if (!s || !s.exists() || s.data().at.toDate() > new Date()) return (meta('robots', 'noindex'), tell('This post is not here. It may have moved or not be out yet.'));
+      const p = { id: s.id, ...s.data() }; if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;
     }
     const size = +list.dataset.size, more = document.querySelector('#more'); let last = null; const shown = new Set(), now = new Date();
-    const add = d => { if (shown.has(d.id) || d.data().at.toDate() > now) return; shown.add(d.id); list.append(tile({ id: d.id, ...d.data() })); };
+    let first = true; const add = d => { if (first) { list.replaceChildren(); first = false; } if (shown.has(d.id) || d.data().at.toDate() > now) return; shown.add(d.id); list.append(tile({ id: d.id, ...d.data() })); };
     (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('pin', '==', true), F.limit(3)))).docs.forEach(add);
     const load = async () => {
       const s = await F.getDocs(F.query(F.collection(db, 'posts'), F.where('at', '<=', now), F.orderBy('at', 'desc'), ...(last ? [F.startAfter(last)] : []), F.limit(size)));
       s.docs.forEach(add); last = s.docs[s.docs.length - 1] || last;
       if (more) more.hidden = s.docs.length < size;
-      if (!list.children.length) tell('The first posts are on their way. Until then, try one of our free patterns.');
+      if (first) list.replaceChildren(); if (!list.children.length) tell('The first posts are on their way. Until then, try one of our free patterns.');
       else { const sec = list.closest('[data-hide-empty]'); if (sec) sec.hidden = false; }
     };
     if (more) more.onclick = load;
     await load();
-  } catch { tell('The posts did not load. Check your internet, then reload the page.'); }
+  } catch { if (!list || !list.children.length) tell('The posts did not load. Check your internet, then reload the page.'); }
 })();

@@ -106,7 +106,7 @@ async function run() {
 
   // ---------- posts and pages ----------
   async function loadPosts() { const got = []; try { for (const w of ['drafts', 'posts']) (await F.getDocs(F.query(C(w), F.orderBy('at', 'desc'), F.limit(300)))).forEach(s => got.push({ id: s.id, where: w, ...s.data() })); posts = got; } catch { say('Your posts did not load. Reload the page to try again.'); } }
-  const DEF = { title: '', text: '', video: '', cover: '' }, clean = p => { const o = { title: p.title, text: p.text, video: p.video, cover: p.cover, at: p.at }; for (const k of ['tag', 'sum', 'pin']) if (p[k]) o[k] = p[k]; return o; };
+  const DEF = { title: '', text: '', video: '', cover: '' }, clean = p => { const o = { title: p.title, text: p.text, video: p.video, cover: p.cover, at: p.at }; for (const k of ['tag', 'sum', 'pin', 'kw']) if (p[k]) o[k] = p[k]; return o; };
   const move = async (p, to, at) => { const b = F.writeBatch(db); b.set(D(to, p.id), { ...clean(p), at: at || p.at }); b.delete(D(p.where, p.id)); await b.commit(); await loadPosts(); items(); };
   function items() {
     const box = $('#item-list'), q = $('#find').value.trim().toLowerCase(), k = $('#kind').value, seen = S ? sum(0, 28).pages : {}, now = new Date(), hidden = site.hidden || [], edited = site.edited || [], out = [];
@@ -130,16 +130,30 @@ async function run() {
   $('#find').oninput = $('#kind').onchange = items;
 
   // ---------- writing ----------
-  const data = () => ({ title: $('#title').value.trim(), lead: $('#lead').value.trim(), text: $('#body').value.trim(), video: kind === 'video' ? ytId($('#link').value) : '', cover: pic, tag: $('#tag').value.trim(), sum: $('#sum').value.trim(), pin: $('#pin').checked, when: $('#when').value });
+  const words = t => [...new Set(t.toLowerCase().split(/[,\n]+/).map(w => w.replace(/[^\p{L}\p{N}' -]/gu, '').replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 12);
+  /* builds search phrases the way people type them: "crochet bunny pattern free", "easy crochet bunny"... */
+  function suggest(d) {
+    const skip = /^(how|to|make|making|a|an|the|my|our|your|this|that|its|own|and|of|is|it|you|we|i|free|easy|simple|cute|tiny|little|mini|best|new|pattern|patterns|tutorial|crochet|crocheted|crocheting|amigurumi|beginner|beginners|step|by|diy|with|for|in|from|on|at|has|have)$/;
+    const t = (d.title || '').toLowerCase().split(/[:|!?.,(]| with | for | from | in | that /)[0].replace(/[^\p{L}\p{N}' -]/gu, ' ').split(/\s+/).filter(w => w && !skip.test(w) && !/^\d+$/.test(w)).slice(0, 4).join(' ');
+    if (!t) return []; const c = 'crochet ' + t, toy = /toy|amigurumi/i.test(d.tag + d.title + d.text.slice(0, 600)), row = /\[ \] |\bch \d|\bsc\b|\bdc\b/.test(d.text);
+    return words([c, ...(row ? [c + ' pattern free', 'easy ' + c + ' pattern', c + ' for beginners', c + ' pattern pdf'] : [c + ' tips', c + ' ideas', c + ' for beginners']), ...(d.video || /\[video\]/.test(d.text) ? [c + ' tutorial', 'how to crochet a ' + t] : []), ...(toy ? [t + ' amigurumi'] : []), ...(/christmas|xmas/i.test(d.title + d.text) && !/christmas/.test(t) ? [c + ' christmas'] : [])].join(','));
+  }
+  function checks(d) {
+    const page = edit && edit.page, k = words(d.kw)[0] || '', has = t => { const l = t.toLowerCase(); return !!k && k.split(' ').filter(w => w.length > 2).every(w => l.includes(w)); }, body = d.text.replace(/[#*>|[\]]/g, ' '), n = body.split(/\s+/).filter(Boolean).length, sum = page ? d.lead : d.sum;
+    const L = [[!!k, 'You have a main keyword' + (k ? ': ' + k : ''), 'Add a main keyword, or press Suggest keywords'], [has(d.title), 'The title uses it', 'Use the main keyword in the title'], [d.title.length >= 20 && d.title.length <= 60, 'The title is a good length', d.title.length > 60 ? 'Shorten the title to 60 letters or fewer, so Google shows all of it' : 'Make the title a little longer and more exact'], [has(body.slice(0, 500)), 'The first lines use it', 'Use the main keyword in the first two sentences'], [/^## /m.test(d.text), 'The text has headings', 'Add a few headings, so people can scan the page'], [n >= 300, num(n) + ' words of text', 'Write at least 300 useful words. You have ' + num(n)], [sum.length >= 70 && sum.length <= 160, page ? 'The introduction is a good length' : 'The summary is a good length', (page ? 'Make the introduction' : 'Open More options and write a short summary of') + ' 70 to 160 letters'], [page || !!(d.cover || d.video || /\(media:|\[video\]/.test(d.text)), 'It has a picture or video', 'Add a picture or video'], [/\]\((?!media:|http)[\w./-]+\.html/.test(d.text), 'It links to another Crochetto page', 'Link to one of your patterns, for example [our bow](patterns/ribbon-bow.html)']];
+    $('#seo-list').replaceChildren(...L.map(([ok, y, no]) => el('li', { className: ok ? 'yes' : 'no', textContent: ok ? y : no })));
+  }
+  $('#kw-add').onclick = () => { const d = data(), s = suggest(d); if (!s.length) return say('Write the title first, then I can suggest keywords.'); $('#kw').value = [...new Set([...words($('#kw').value), ...s])].slice(0, 12).join(', ').slice(0, 300); typed(); };
+  const data = () => ({ title: $('#title').value.trim(), lead: $('#lead').value.trim(), text: $('#body').value.trim(), video: kind === 'video' ? ytId($('#link').value) : '', cover: pic, tag: $('#tag').value.trim(), sum: $('#sum').value.trim(), pin: $('#pin').checked, kw: words($('#kw').value).join(', ').slice(0, 300), when: $('#when').value });
   function preview() {
-    const d = data(), words = d.text.split(/\s+/).filter(Boolean).length; $('#count').textContent = num(words) + ' words, about ' + Math.max(1, Math.round(words / 200)) + ' min to read';
+    const d = data(), words = d.text.split(/\s+/).filter(Boolean).length; $('#count').textContent = num(words) + ' words, about ' + Math.max(1, Math.round(words / 200)) + ' min to read'; checks(d);
     if (edit && edit.page) { const b = el('div', {}, el('h1', { textContent: d.title }), el('p', { className: 'lead', textContent: d.lead })); b.append(write(d.text, figs)); $('#preview').replaceChildren(b); } else $('#preview').replaceChildren(full({ ...d, title: d.title || 'Your title' }));
   }
   let pt; const typed = () => { dirty = true; clearTimeout(pt); pt = setTimeout(() => { preview(); window.Store.set('writing', { d: data(), edit }); }, 350); };
   const setKind = k => { kind = k; press('[data-kindset]', b => b.dataset.kindset === k); $('#link-row').hidden = k !== 'video'; $('#pic-label').textContent = k === 'video' ? 'Cover picture (optional, YouTube’s is used otherwise)' : 'Cover picture (optional)'; };
   $$('[data-kindset]').forEach(b => { b.onclick = () => { setKind(b.dataset.kindset); typed(); }; });
   function fill(d, e) {
-    edit = e || null; const page = !!(edit && edit.page); if (!page) figs = []; $('#title').value = d.title || ''; $('#lead').value = d.lead || ''; $('#body').value = d.text || ''; $('#link').value = d.video ? 'https://youtu.be/' + d.video : ''; pic = d.cover || ''; $('#pic').value = ''; $('#pic-off').hidden = !pic; $('#tag').value = d.tag || ''; $('#sum').value = d.sum || ''; $('#pin').checked = !!d.pin;
+    edit = e || null; const page = !!(edit && edit.page); if (!page) figs = []; $('#title').value = d.title || ''; $('#lead').value = d.lead || ''; $('#body').value = d.text || ''; $('#link').value = d.video ? 'https://youtu.be/' + d.video : ''; pic = d.cover || ''; $('#pic').value = ''; $('#pic-off').hidden = !pic; $('#tag').value = d.tag || ''; $('#sum').value = d.sum || ''; $('#kw').value = d.kw || ''; $('#pin').checked = !!d.pin;
     const at = edit && edit.where === 'posts' && new Date(edit.at); $('#when').value = d.when ?? (at ? dayOf(at) + 'T' + two(at.getHours()) + ':' + two(at.getMinutes()) : '');
     setKind(d.video ? 'video' : 'post'); $$('.only-post').forEach(n => { n.hidden = page; }); $$('.only-page').forEach(n => { n.hidden = !page; }); $('#built-note').hidden = !page; if (page) $('#link-row').hidden = true;
     $('#write-title').textContent = edit ? 'Edit: ' + (d.title || 'untitled') : 'New post'; $('#publish').textContent = page || edit && edit.where === 'posts' ? 'Save changes' : 'Publish'; $('#draft').textContent = edit && edit.where === 'posts' ? 'Take offline, keep as draft' : 'Save draft';
@@ -147,9 +161,9 @@ async function run() {
     if (page && !figs.length) original(edit.page).then(o => { figs = o.figs; preview(); }).catch(() => {});
   }
   const fresh = () => { fill(DEF); };
-  const original = async s => { const doc = new DOMParser().parseFromString(await (await fetch(s + '.html')).text(), 'text/html'); return { title: doc.querySelector('#e-title').textContent, lead: doc.querySelector('#e-lead').textContent, ...read(doc.querySelector('#e-body')) }; };
-  async function openPage(s) { const o = await original(s); figs = o.figs; const mine = (site.edited || []).includes(s) ? (await F.getDoc(D('pages', s.replace('/', '__')))).data() : null; fill(mine || o, { page: s }); tab('write'); }
-  for (const i of ['#title', '#lead', '#body', '#link', '#tag', '#sum', '#when', '#pin']) $(i).addEventListener('input', typed);
+  const original = async s => { const doc = new DOMParser().parseFromString(await (await fetch(s + '.html')).text(), 'text/html'); return { title: doc.querySelector('#e-title').textContent, lead: doc.querySelector('#e-lead').textContent, kw: (doc.querySelector('meta[name=keywords]') || {}).content || '', ...read(doc.querySelector('#e-body')) }; };
+  async function openPage(s) { const o = await original(s); figs = o.figs; const mine = (site.edited || []).includes(s) ? (await F.getDoc(D('pages', s.replace('/', '__')))).data() : null; fill(mine ? { kw: o.kw, ...mine } : o, { page: s }); tab('write'); }
+  for (const i of ['#title', '#lead', '#body', '#link', '#tag', '#sum', '#kw', '#when', '#pin']) $(i).addEventListener('input', typed);
   $('#pic-off').onclick = () => { pic = ''; $('#pic').value = ''; $('#pic-off').hidden = true; typed(); };
   const badPic = e => e.message === 'size' ? 'That picture is too detailed to store. Try a smaller one.' : 'That file is not a picture this browser can open. Try a JPG or PNG.';
   $('#pic').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { pic = await shrink(f); $('#pic-off').hidden = false; typed(); } catch (x) { say(badPic(x)); } };
@@ -159,9 +173,10 @@ async function run() {
 
   async function send(where) {
     const d = data(), page = edit && edit.page, bad = !d.title ? 'Add a title first.' : where === 'drafts' ? '' : !page && kind === 'video' && !d.video ? 'Paste the full YouTube link of the video.' : kind === 'post' && !d.text ? 'Write something in the text box first.' : /https:\/\/youtu\.be\/paste-your-link/.test(d.text) ? 'One video in the text still needs its YouTube link.' : ''; if (bad) return say(bad);
+    if (!d.kw) d.kw = suggest(d).join(', ').slice(0, 300);      // never publish without keywords
     $('#publish').disabled = $('#draft').disabled = true;
     try {
-      if (page) { await F.setDoc(D('pages', page.replace('/', '__')), { title: d.title, lead: d.lead, text: d.text, at: F.serverTimestamp() }); await saveSite({ edited: withIt(site.edited, page) }); }
+      if (page) { await F.setDoc(D('pages', page.replace('/', '__')), { title: d.title, lead: d.lead, text: d.text, kw: d.kw, at: F.serverTimestamp() }); await saveSite({ edited: withIt(site.edited, page) }); }
       else {
         const same = edit && edit.where === where, id = edit ? edit.id : F.doc(C('posts')).id, b = F.writeBatch(db), was = edit && edit.where === 'posts' ? new Date(edit.at) : null, pick = d.when ? new Date(d.when) : null;
         const keep = same && (!pick || was && Math.abs(pick - was) < 60000), at = where === 'posts' && pick && !keep ? F.Timestamp.fromDate(pick) : keep ? F.Timestamp.fromMillis(edit.at) : F.serverTimestamp();

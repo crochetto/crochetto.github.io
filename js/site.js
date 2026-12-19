@@ -7,7 +7,12 @@
   const val = v => v.stringValue ?? v.booleanValue ?? v.timestampValue ?? (v.integerValue != null ? +v.integerValue : v.arrayValue ? (v.arrayValue.values || []).map(val) : v.mapValue ? obj(v.mapValue.fields) : null);
   const obj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, val(v)]));
   const get = async p => { const r = await fetch(base + '/' + p + '?key=' + fb.apiKey); if (!r.ok) throw new Error(r.status); return obj((await r.json()).fields); };
-  window.Site = { get, ready: Promise.resolve({}) };
+  const query = async q => {   // a list of documents without loading Firebase, so pages open with less data
+    const r = await fetch(base + ':runQuery?key=' + fb.apiKey, { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status);
+    return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...obj(x.document.fields) }));
+  };
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/admin\.html$/.test(location.pathname)) addEventListener('load', () => navigator.serviceWorker.register(new URL('../sw.js', here)).catch(() => {}));
+  window.Site = { get, query, ready: Promise.resolve({}) };
   if (!fb) return;
 
   window.Site.ready = (async () => {

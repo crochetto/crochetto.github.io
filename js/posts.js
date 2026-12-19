@@ -102,23 +102,25 @@ else if (list || one) (async () => {
   const cfg = window.CROCHETTO.firebase, note = document.querySelector('#posts-note'), tell = t => { if (note) { note.hidden = false; note.textContent = t; } };
   if (!cfg) return tell('The first posts are on their way. Until then, try one of our free patterns.');
   try {
-    const [{ initializeApp }, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore-lite.js')]);
-    const db = F.getFirestore(initializeApp(cfg)); try { made = await (await fetch('posts/index.json')).json(); } catch { /* none yet */ }
+    try { made = await (await fetch('posts/index.json')).json(); } catch { /* none yet */ }
+    const now = new Date(), fix = d => { const at = new Date(d.at); return { ...d, at: { toDate: () => at } }; };
     if (one) {
-      const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace('posts/' + made[id] + '.html'); const s = /^[\w-]{1,60}$/.test(id) ? await F.getDoc(F.doc(db, 'posts', id)) : null;
-      if (!s || !s.exists() || s.data().at.toDate() > new Date()) return (meta('robots', 'noindex'), tell('This post is not here. It may have moved or not be out yet.'));
-      const p = { id: s.id, ...s.data() }; if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;
+      const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace('posts/' + made[id] + '.html');
+      let p = null; if (/^[\w-]{1,60}$/.test(id)) try { p = fix({ ...await window.Site.get('posts/' + id), id }); } catch (e) { if (e.message !== '404') throw e; }
+      if (!p || p.at.toDate() > now) return (meta('robots', 'noindex'), tell('This post is not here. It may have moved or not be out yet.'));
+      if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;
     }
-    const size = +list.dataset.size, more = document.querySelector('#more'); let last = null; const shown = new Set(), now = new Date();
-    let first = true; const add = d => { if (first) { list.replaceChildren(); first = false; } if (shown.has(d.id) || d.data().at.toDate() > now) return; shown.add(d.id); list.append(tile({ id: d.id, ...d.data() })); };
-    (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('pin', '==', true), F.limit(3)))).docs.forEach(add);
+    const size = +list.dataset.size, more = document.querySelector('#more'), shown = new Set(); let last = null, first = true;
+    const F = f => ({ fieldPath: f }), base = { from: [{ collectionId: 'posts' }], select: { fields: ['title', 'sum', 'tag', 'video', 'cover', 'at', 'pin'].map(F) } };
+    const add = d => { if (first) { list.replaceChildren(); first = false; } if (shown.has(d.id) || d.at.toDate() > now) return; shown.add(d.id); list.append(tile(d)); };
     const load = async () => {
-      const s = await F.getDocs(F.query(F.collection(db, 'posts'), F.where('at', '<=', now), F.orderBy('at', 'desc'), ...(last ? [F.startAfter(last)] : []), F.limit(size)));
-      s.docs.forEach(add); last = s.docs[s.docs.length - 1] || last;
-      if (more) more.hidden = s.docs.length < size;
+      const s = (await window.Site.query({ ...base, where: { fieldFilter: { field: F('at'), op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: now.toISOString() } } }, orderBy: [{ field: F('at'), direction: 'DESCENDING' }], limit: size, ...(last ? { startAt: { values: [{ timestampValue: last }], before: false } } : {}) }));
+      if (s.length) last = s[s.length - 1].at; s.map(fix).forEach(add);
+      if (more) more.hidden = s.length < size;
       if (first) list.replaceChildren(); if (!list.children.length) tell('The first posts are on their way. Until then, try one of our free patterns.');
       else { const sec = list.closest('[data-hide-empty]'); if (sec) sec.hidden = false; }
     };
+    (await window.Site.query({ ...base, where: { fieldFilter: { field: F('pin'), op: 'EQUAL', value: { booleanValue: true } } }, limit: 3 })).map(fix).forEach(add);
     if (more) more.onclick = load;
     await load();
   } catch { if (!list || !list.children.length) tell('The posts did not load. Check your internet, then reload the page.'); }

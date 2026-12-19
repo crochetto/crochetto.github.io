@@ -7,7 +7,7 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 body{margin:0;background:var(--felt);color:var(--ink);font:17px/1.6 Hanken,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.08;margin:0 0 .5em;text-wrap:balance}
 h1{font-size:clamp(2.5rem,6vw,4.5rem)}h2{font-size:clamp(1.9rem,4vw,2.9rem)}h3{font-size:1.4rem}
-p{margin:0 0 1em;max-width:66ch}a{color:var(--bow)}img{max-width:100%;height:auto;display:block}
+p{margin:0 0 1em;max-width:66ch}a{color:var(--bow)}img{max-width:100%;height:auto;display:block}picture{display:contents}source{display:none}
 ul,ol{padding-left:1.3em}li{margin:.35em 0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:4px}
@@ -173,3 +173,4 @@ input[type=datetime-local]{width:100%;min-height:50px;padding:11px 14px;border:2
 .shelf{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}.shelf li{margin:0;background:var(--yarn);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}.shelf img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.shelf span{font-size:.92rem;overflow-wrap:anywhere}.shelf .btn{min-height:40px;padding:6px 10px;font-size:.95rem}#picker{max-width:760px}#picker .shelf li{background:var(--felt)}
 .seo{margin:24px 0;padding:20px;border:2px solid var(--vest);border-radius:16px}.seo h2{margin:0 0 6px}.seo p{margin-bottom:14px}.checks{list-style:none;padding:0;margin:18px 0 0}.checks li{padding:5px 0 5px 30px;position:relative;margin:0}.checks li::before{position:absolute;left:0;font-weight:700;width:22px;text-align:center}.checks .yes::before{content:"✓";color:var(--vest)}.checks .no::before{content:"!";color:var(--bow)}.checks .no{font-weight:600}
 .share{margin-top:38px;padding-top:30px;border-top:2px dotted var(--felt-deep)}.share h2{font-size:1.6rem}.by{font-weight:600}.vest .by a{color:inherit}.made{margin-top:30px;color:var(--soft);font-size:1rem}
+.video .ease{position:absolute;inset:0;width:100%;height:100%;border:2px dashed #f6ead3;border-radius:inherit;background:var(--vest,#2f4a38);color:#f6ead3;font:600 1.1rem/1.4 Hanken,sans-serif;padding:20px;cursor:pointer}

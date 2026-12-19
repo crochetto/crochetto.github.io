@@ -36,7 +36,7 @@ function list(el) {
 function local() { list($('#saved')); }
 
 async function start() {
-  const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+  const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);
   const app = initializeApp(cfg), db = F.getFirestore(app);
 
   if (contact) contact.addEventListener('submit', async e => {

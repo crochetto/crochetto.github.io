@@ -106,7 +106,7 @@
 
   // slow or saving data: wait for a tap before loading YouTube's player (about 1 MB). The real player then appears and starts only when people press play in it.
   const net = navigator.connection || {};
-  if (net.saveData || /2g|3g/.test(net.effectiveType || '')) $$('.video iframe').forEach(f => {
+  if (net.saveData || /2g/.test(net.effectiveType || '')) $$('.video iframe').forEach(f => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ease'; b.textContent = 'Show the video (uses about 1 MB before it starts)'; b.onclick = () => b.replaceWith(f); f.replaceWith(b);
   });
 

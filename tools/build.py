@@ -98,7 +98,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 '''
     doc = re.sub(r'(src|href)="([^":]*(?:js|css)/[\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={VER}"', doc)
     doc = re.sub(r'<img src="((?:\.\./)*img/([\w-]+))\.webp"[^>]*>', lambda m: f'<picture><source type="image/avif" srcset="{m[1]}.avif">{m[0]}</picture>' if (ROOT / f'img/{m[2]}.avif').exists() and m[2] != 'logo' else m[0], doc)
-    made[path] = hashlib.sha1(re.sub(r'\?v=\w+', '', doc).encode()).hexdigest()[:12]
+    made[path] = hashlib.sha1((title + desc + re.sub(r'</?(?:picture|source)[^>]*>', '', body)).encode()).hexdigest()[:12]   # the words and pictures only, so a new menu or style does not look like new content
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
 
 # YouTube's own player and play button. Never add autoplay or a custom play button: YouTube does not count those plays as views.
@@ -247,6 +247,7 @@ def vmap(u):
     return f'<video:video><video:thumbnail_loc>https://i.ytimg.com/vi/{i}/hqdefault.jpg</video:thumbnail_loc><video:title>{e(t)}</video:title><video:description>{e(d)}</video:description><video:player_loc>https://www.youtube.com/embed/{i}</video:player_loc>' + (f'<video:duration>{secs}</video:duration>' if secs else '') + (f'<video:publication_date>{at}</video:publication_date>' if at else '') + '</video:video>'
 (ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{dates[u[len(SITE):] or "index.html"][1]}</lastmod>{vmap(u)}</url>\n' for u in urls) + '</urlset>\n')
 feed = [(p['title'], SITE + f"posts/{p['slug']}.html", psum(p), datetime.datetime.fromisoformat(p['at'][:19] + '+00:00')) for p in POSTS] + [(v['title'], SITE + f"videos/{v['slug']}.html", v['desc'], datetime.datetime.fromisoformat(DATES[v['id']][0])) for v in VIDEOS if v['id'] in DATES]
+(ROOT / 'sitemap.txt').write_text(''.join(u + '\n' for u in urls))   # a plain copy of the list for Search Console
 (ROOT / 'feed.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Crochetto</title><link>' + SITE + '</link><description>Free crochet patterns, videos and tips</description>' + ''.join(f'<item><title>{e(t)}</title><link>{u}</link><guid>{u}</guid><description>{e(d)}</description><pubDate>{w:%a, %d %b %Y %H:%M:%S %z}</pubDate></item>' for t, u, d, w in feed) + '</channel></rss>\n')
 (ROOT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
 if ADSENSE: (ROOT / 'ads.txt').write_text(f"google.com, {ADSENSE.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n")

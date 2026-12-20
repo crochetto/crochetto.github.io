@@ -9,7 +9,7 @@ TOK = re.compile(r'(<!--.*?-->|<(?:script|style)\b.*?</(?:script|style)>|<[^>]+>
 NAME = re.compile(r'</?\s*([a-zA-Z0-9]+)')
 MONTHS = dict(January='يناير', February='فبراير', March='مارس', April='أبريل', May='مايو', June='يونيو', July='يوليو', August='أغسطس', September='سبتمبر', October='أكتوبر', November='نوفمبر', December='ديسمبر')
 norm = lambda s: re.sub(r'\s+', ' ', html.unescape(s)).strip()
-KEEP = re.compile(r'^[\W\d_]*$|^(Crochetto|YouTube|Pinterest|WhatsApp|Facebook|PDF|US|UK|العربية|English|[A-Z]|https?://\S+|\S+@\S+)$')
+KEEP = re.compile(r'^[\W\d_]*$|^(Crochetto|YouTube|Pinterest|TikTok|WhatsApp|Facebook|PDF|US|UK|العربية|English|[A-Z]|https?://\S+|\S+@\S+)$')
 
 def look(key, where=''):
     """The Arabic for a key, or None."""

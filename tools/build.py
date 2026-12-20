@@ -4,7 +4,7 @@ Change words, patterns or settings here, run it again, and upload the folder."""
 import sys, json, pathlib, html, os, re, hashlib
 SITE = os.environ.get('SITE_URL', 'https://crochetto.github.io/')   # public address, ending in /
 ADSENSE = os.environ.get('ADSENSE', '')                              # e.g. ca-pub-1234567890123456 after approval
-YT, PIN = 'https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/'
+YT, PIN, TT = 'https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/', 'https://www.tiktok.com/@learncrochetto'
 UPLOADS = 'UUOSmTaLZZ72Xe7kcbvtjuyQ'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 e = html.escape
@@ -41,7 +41,7 @@ if NONE: HIDDEN.add('patterns.html')   # nothing for Google to list there until 
 MOD = ('account.js', 'posts.js', 'admin.js')   # loaded as modules
 
 def crumbs(*l): return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (n, u) in enumerate([('Crochetto', ''), *l])]}
-ORG = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Crochetto', 'url': SITE, 'logo': SITE + 'img/icon-180.png', 'sameAs': ['https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/']}
+ORG = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Crochetto', 'url': SITE, 'logo': SITE + 'img/icon-180.png', 'sameAs': [YT, PIN, TT]}
 made = {}
 def OGI(img, p): return SITE + (p['cover'] or 'img/share.jpg') if p and (p['cover'] or not p['video']) else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p else SITE + img
 import arabic
@@ -97,7 +97,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <footer><div class="wrap"><div class="cols">
 <div><a class="brand" href="{r}index.html"><img src="{r}img/logo.webp" alt="" width="50" height="50">Crochetto</a><p style="margin-top:14px">Free crochet patterns, video guides, and a tool that turns your pictures into stitches.</p></div>
 <div><h2>Make</h2><a href="{r}patterns.html">Patterns</a><a href="{r}picture-to-stitches.html">Picture to stitches</a><a href="{r}news.html">Posts and videos</a></div>
-<div><h2>Follow</h2><a href="{YT}" rel="noopener">YouTube</a><a href="{PIN}" rel="noopener">Pinterest</a><a href="{r}account.html">Your account</a></div>
+<div><h2>Follow</h2><a href="{YT}" rel="noopener">YouTube</a><a href="{PIN}" rel="noopener">Pinterest</a><a href="{TT}" rel="noopener">TikTok</a><a href="{r}account.html">Your account</a></div>
 <div><h2>Crochetto</h2><a href="{r}about.html">About us</a><a href="{r}contact.html">Contact us</a><a href="{r}privacy.html">Privacy</a><a href="{r}terms.html">Terms</a></div>
 </div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
 <dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="{r}img/logo.webp" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
@@ -137,7 +137,7 @@ page('index.html', 'Crochetto: free crochet patterns, stitches and a picture-to-
 <section class="band vest edge"><div class="wrap split wide"><div class="demo" role="img" aria-label="The Crochetto kitty, half as colored squares and half as crochet stitches"><canvas id="demo-flat"></canvas><canvas id="demo-stitch"></canvas></div><div><h2>Turn any picture into stitches</h2><p>Choose a photo or a drawing, set how many stitches wide and how many yarn colors, and get a chart with every row written out. Your picture stays on your own device.</p><a class="btn brass" href="picture-to-stitches.html">Try your picture</a></div></div></section>
 {AD}
 <section class="band" data-hide-empty {'' if POSTS else 'hidden'}><div class="wrap"><div class="head"><h2>New from Crochetto</h2><a class="btn" href="news.html">All posts and videos</a></div><ul class="cards" id="posts" data-size="4">{''.join(ptile(p) for p in POSTS[:4])}</ul></div></section>
-<section class="band yarn"><div class="wrap split wide">{VID}<div><h2>Watch it being made</h2><p>Our newest video is ready to play right here. Open the list in the player for the rest, and tell us in the comments what to make next.</p><div class="row"><a class="btn" href="news.html">Read the video guides</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{PIN}" rel="noopener">Crochetto on Pinterest</a></div></div></div></section>
+<section class="band yarn"><div class="wrap split wide">{VID}<div><h2>Watch it being made</h2><p>Our newest video is ready to play right here. Open the list in the player for the rest, and tell us in the comments what to make next.</p><div class="row"><a class="btn" href="news.html">Read the video guides</a><a class="btn line" href="{SUB}" rel="noopener">Subscribe on YouTube</a><a class="btn line" href="{PIN}" rel="noopener">Crochetto on Pinterest</a><a class="btn line" href="{TT}" rel="noopener">Crochetto on TikTok</a></div></div></div></section>
 <section class="band bow"><div class="wrap split"><div><h2>Keep your place in every pattern</h2><p>With a free account, your saved patterns and the rows you have ticked off follow you from phone to laptop.</p><a class="btn brass" href="account.html">Create a free account</a></div><ul style="font-size:1.15rem;margin:0"><li>Save the cards you want to make</li><li>Tick off rows and come back to the right one</li><li>Delete your account yourself, whenever you like</li></ul></div></section>''',
  ('fabric.js', 'mascot.js', 'posts.js'), ld=[{'@type': 'WebSite', '@id': SITE + '#site', 'name': 'Crochetto', 'alternateName': ['Crochetto Crochet', 'Learn Crochetto', 'crochetto.github.io'], 'inLanguage': 'en', 'url': SITE, 'publisher': {'@id': SITE + '#org'}}])
 

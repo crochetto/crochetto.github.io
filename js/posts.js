@@ -2,10 +2,11 @@
 export const V = './firebase/';
 export const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
 export const ytId = s => { const m = String(s || '').trim().match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/|^)([\w-]{11})(?:$|[?&#/])/); return m ? m[1] : ''; };
-export const cover = p => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.cover || '') ? p.cover : /^[\w-]{11}$/.test(p.video || '') ? 'https://i.ytimg.com/vi/' + p.video + '/hqdefault.jpg' : 'img/share.jpg';
+const T = s => (window.T || (x => x))(s), UP = window.AR ? '../' : '';   // Arabic pages sit one folder deeper
+export const cover = p => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.cover || '') ? p.cover : /^[\w-]{11}$/.test(p.video || '') ? 'https://i.ytimg.com/vi/' + p.video + '/hqdefault.jpg' : UP + 'img/share.jpg';
 const meta = (n, v) => { let m = document.querySelector('meta[name="' + n + '"]'); if (!m) { m = el('meta', { name: n }); document.head.append(m); } m.content = v; };
 let made = {};   // posts that already have a page of their own
-const when = p => p.at && p.at.toDate ? p.at.toDate().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const when = p => p.at && p.at.toDate ? p.at.toDate().toLocaleDateString(window.AR ? 'ar-u-nu-latn' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 /* How text becomes a page. Blank line = new paragraph, "## " and "### " = headings, "- " and "1. " = lists, "[ ] Row 1: text" = steps to tick,
    "> " = note, "| a | b |" = table, "![caption](media:id)" = picture, "[video](YouTube link)" = video, **bold**, [words](link). Never HTML. */
@@ -78,13 +79,13 @@ export function player(p) {
 }
 export function full(p) {
   const a = el('article', { className: 'text' }, el('h1', { textContent: p.title }), el('p', { textContent: [when(p), p.tag].filter(Boolean).join(', ') }));
-  if (p.video) a.append(player(p), el('p', {}, el('a', { className: 'btn', href: 'https://www.youtube.com/watch?v=' + p.video, rel: 'noopener', textContent: 'Like or comment on YouTube' }))); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
+  if (p.video) a.append(player(p), el('p', {}, el('a', { className: 'btn', href: 'https://www.youtube.com/watch?v=' + p.video, rel: 'noopener', textContent: T('Like or comment on YouTube') }))); else if (p.cover) a.append(el('img', { src: cover(p), alt: '', className: 'shot' }));
   const t = el('div', { className: 'story' }); t.append(write(p.text)); a.append(t);
-  const b = el('button', { type: 'button', className: 'btn', textContent: 'Download or print' }); b.onclick = () => window.print();
-  a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: 'Download details' }), el('p', { textContent: 'Keep this post. Press the button, then choose Save as PDF, or pick your printer.' })), b)); return a;
+  const b = el('button', { type: 'button', className: 'btn', textContent: T('Download or print') }); b.onclick = () => window.print();
+  a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: T('Download details') }), el('p', { textContent: T('Keep this post. Press the button, then choose Save as PDF, or pick your printer.') })), b)); return a;
 }
 export function tile(p) {
-  return el('li', {}, el('a', { className: 'tile', href: made[p.id] ? 'posts/' + made[p.id] + '.html' : 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: p.sum || (p.tag || (p.video ? 'Video' : 'Post')) + ', ' + when(p) })));
+  return el('li', {}, el('a', { className: 'tile', href: made[p.id] ? UP + 'posts/' + made[p.id] + '.html' : 'post.html?id=' + encodeURIComponent(p.id) }, el('img', { src: cover(p), alt: '', loading: 'lazy' }), el('b', { textContent: p.title }), el('span', { textContent: p.sum || (p.tag || T(p.video ? 'Video' : 'Post')) + T(', ') + when(p) })));
 }
 
 const list = document.querySelector('#posts'), one = document.querySelector('#post'), self = document.documentElement.dataset;
@@ -92,20 +93,20 @@ if (self.post) (async () => {            // a post with its own page: check that
   const cfg = window.CROCHETTO.firebase; if (!cfg) return;
   try {
     const r = await fetch('https://firestore.googleapis.com/v1/projects/' + cfg.projectId + '/databases/(default)/documents/posts/' + self.post + '?key=' + cfg.apiKey);
-    if (r.status === 404) { one.replaceChildren(el('h1', { textContent: 'This post is no longer here' })); meta('robots', 'noindex'); return; }
+    if (r.status === 404) { one.replaceChildren(el('h1', { textContent: T('This post is no longer here') })); meta('robots', 'noindex'); return; }
     const d = await r.json(); if (!r.ok || d.updateTime === self.rev) return;
     const p = await window.Site.get('posts/' + self.post), at = new Date(p.at); one.replaceChildren(full({ ...p, at: { toDate: () => at } })); document.title = p.title + ' | Crochetto';
     one.querySelectorAll('.story a').forEach(a => { const h = a.getAttribute('href'); if (/^[\w/-]+\.html/.test(h)) a.setAttribute('href', '../' + h); });
   } catch { /* the saved page stays */ }
 })();
 else if (list || one) (async () => {
-  const cfg = window.CROCHETTO.firebase, note = document.querySelector('#posts-note'), tell = t => { if (note) { note.hidden = false; note.textContent = t; } };
+  const cfg = window.CROCHETTO.firebase, note = document.querySelector('#posts-note'), tell = t => { if (note) { note.hidden = false; note.textContent = T(t); } };
   if (!cfg) return tell('The first posts are on their way. Until then, try one of our free patterns.');
   try {
-    try { made = await (await fetch('posts/index.json')).json(); } catch { /* none yet */ }
+    try { made = await (await fetch(UP + 'posts/index.json')).json(); } catch { /* none yet */ }
     const now = new Date(), fix = d => { const at = new Date(d.at); return { ...d, at: { toDate: () => at } }; };
     if (one) {
-      const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace('posts/' + made[id] + '.html');
+      const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace(UP + 'posts/' + made[id] + '.html');
       let p = null; if (/^[\w-]{1,60}$/.test(id)) try { p = fix({ ...await window.Site.get('posts/' + id), id }); } catch (e) { if (e.message !== '404') throw e; }
       if (!p || p.at.toDate() > now) return (meta('robots', 'noindex'), tell('This post is not here. It may have moved or not be out yet.'));
       if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;

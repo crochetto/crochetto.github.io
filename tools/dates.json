@@ -64,8 +64,8 @@
 "2026-12-20"
 ],
 "contact.html": [
-"cc0b73863d12",
-"2026-12-19"
+"9ab2b847893e",
+"2026-12-20"
 ],
 "account.html": [
 "5503b18e4c9f",
@@ -80,8 +80,8 @@
 "2026-12-19"
 ],
 "admin.html": [
-"12058a89ab08",
-"2026-12-19"
+"ae04e473c511",
+"2026-12-20"
 ],
 "privacy.html": [
 "0152dcecb941",
@@ -94,5 +94,93 @@
 "404.html": [
 "28990e146afa",
 "2026-12-19"
+],
+"ar/index.html": [
+"89bcb1b8ed85",
+"2026-12-20"
+],
+"ar/patterns.html": [
+"0782b9bee1f3",
+"2026-12-20"
+],
+"ar/patterns/button-eye-kitty.html": [
+"b7f8929f59ab",
+"2026-12-20"
+],
+"ar/patterns/ribbon-bow.html": [
+"fd55c921ca3b",
+"2026-12-20"
+],
+"ar/patterns/pocket-mushroom.html": [
+"0fc4b5472b7f",
+"2026-12-20"
+],
+"ar/patterns/striped-mug-sleeve.html": [
+"e8ab76bff4f9",
+"2026-12-20"
+],
+"ar/patterns/vest-green-coaster.html": [
+"50115cca7a1f",
+"2026-12-20"
+],
+"ar/patterns/lemon-peel-cloth.html": [
+"592cc3c518e2",
+"2026-12-20"
+],
+"ar/patterns/ribbed-headband.html": [
+"f64a291fb4b2",
+"2026-12-20"
+],
+"ar/patterns/little-brass-bell.html": [
+"83afe428d628",
+"2026-12-20"
+],
+"ar/videos/crochet-sheep-pattern.html": [
+"ca9a9b1be61e",
+"2026-12-20"
+],
+"ar/videos/christmas-tree-keychain.html": [
+"e794740f8095",
+"2026-12-20"
+],
+"ar/videos/cat-keychain-fish-bag.html": [
+"b997bba6b68e",
+"2026-12-20"
+],
+"ar/videos/pig-in-a-pink-hoodie.html": [
+"25a8ca2bb3c5",
+"2026-12-20"
+],
+"ar/picture-to-stitches.html": [
+"81420a755938",
+"2026-12-20"
+],
+"ar/about.html": [
+"c5d82e1b3e51",
+"2026-12-20"
+],
+"ar/contact.html": [
+"2a297f31132a",
+"2026-12-20"
+],
+"ar/account.html": [
+"01eac1c35113",
+"2026-12-20"
+],
+"ar/news.html": [
+"f58b3b2d310b",
+"2026-12-20"
+],
+"ar/post.html": [
+"fc638f992d49",
+"2026-12-20"
+],
+"ar/privacy.html": [
+"08991d17f46e",
+"2026-12-20"
+],
+"ar/terms.html": [
+"33f2b64f8567",
+"2026-12-20"
 ]
 }

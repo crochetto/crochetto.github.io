@@ -37,7 +37,7 @@
 
   // saved patterns
   const changed = () => dispatchEvent(new CustomEvent('crochetto:changed'));
-  const paintSave = () => { const s = store.get('saved', []); $$('[data-save]').forEach(b => { const on = s.includes(b.dataset.save); b.textContent = on ? 'Saved' : 'Save pattern'; b.setAttribute('aria-pressed', on); }); };
+  const paintSave = () => { const s = store.get('saved', []); $$('[data-save]').forEach(b => { const on = s.includes(b.dataset.save); b.textContent = T(on ? 'Saved' : 'Save pattern'); b.setAttribute('aria-pressed', on); }); };
   $$('[data-save]').forEach(b => b.addEventListener('click', () => {
     let s = store.get('saved', []); const id = b.dataset.save;
     s = s.includes(id) ? s.filter(x => x !== id) : [...s, id];
@@ -52,7 +52,7 @@
     const done = store.get('rows', {})[sheet.dataset.pattern] || [];
     boxes().forEach((b, i) => { b.checked = done.includes(i); }); progress();
   }
-  function progress() { const all = boxes(), n = all.filter(b => b.checked).length, t = $('#done'); if (!t) return; t.textContent = n + ' of ' + all.length + ' steps done'; $('.bar i').style.width = n / all.length * 100 + '%'; }
+  function progress() { const all = boxes(), n = all.filter(b => b.checked).length, t = $('#done'); if (!t) return; t.textContent = T('{n} of {m} steps done', { n, m: all.length }); $('.bar i').style.width = n / all.length * 100 + '%'; }
   if (sheet) {
     const save = () => { const all = store.get('rows', {}); all[sheet.dataset.pattern] = boxes().map((b, i) => b.checked ? i : -1).filter(i => i >= 0); store.set('rows', all); progress(); changed(); };
     sheet.addEventListener('change', e => { if (e.target.matches('.steps input')) save(); });
@@ -72,8 +72,8 @@
       width = box.width; hero.width = box.width * dpr; hero.height = box.height * dpr;
       const s = Math.max(3, Math.round((phone ? Math.min(340, box.width - 30) : Math.min(box.height - 50, box.width * .43)) / n * dpr));
       const C = Math.ceil(hero.width / s) + 1, R = Math.ceil(hero.height / s) + 1;
-      const content = Math.min(1200, box.width - 40), right = (box.width + content) / 2 * dpr;
-      const ox = phone ? Math.round((C - n) / 2) : Math.round(right / s - n), oy = phone ? Math.round(24 * dpr / s) : Math.round((R - n) / 2);
+      const content = Math.min(1200, box.width - 40), right = (box.width + content) / 2 * dpr, rtl = document.documentElement.dir === 'rtl', left = (box.width - content) / 2 * dpr;
+      const ox = phone ? Math.round((C - n) / 2) : Math.round(rtl ? left / s : right / s - n), oy = phone ? Math.round(24 * dpr / s) : Math.round((R - n) / 2);
       const x = hero.getContext('2d'); x.fillStyle = '#5c131b'; x.fillRect(0, 0, hero.width, hero.height);
       const grid = [];
       for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) { const v = rows[r - oy] && rows[r - oy][c - ox]; l.push(v == null || v < 0 ? (r % 8 < 4 ? 12 : 13) : v); } grid.push(l); }
@@ -107,12 +107,12 @@
   // slow or saving data: wait for a tap before loading YouTube's player (about 1 MB). The real player then appears and starts only when people press play in it.
   const net = navigator.connection || {};
   if (net.saveData || /2g/.test(net.effectiveType || '')) $$('.video iframe').forEach(f => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'ease'; b.textContent = 'Show the video (uses about 1 MB before it starts)'; b.onclick = () => b.replaceWith(f); f.replaceWith(b);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ease'; b.textContent = T('Show the video (uses about 1 MB before it starts)'); b.onclick = () => b.replaceWith(f); f.replaceWith(b);
   });
 
   // copy a page's link
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
-    const was = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Link copied'; } catch { prompt('Copy this link', b.dataset.copy); }
+    const was = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = T('Link copied'); } catch { prompt(T('Copy this link'), b.dataset.copy); }
     setTimeout(() => { b.textContent = was; }, 2500);
   }));
 

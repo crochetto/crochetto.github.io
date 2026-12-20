@@ -1,7 +1,8 @@
 /* Sign up, sign in and the contact form. Passwords go straight to Firebase Authentication; this site never stores them. */
 const cfg = window.CROCHETTO.firebase, V = './firebase/';
 const $ = s => document.querySelector(s);
-const say = (el, text, ok) => { el.textContent = text; el.className = 'status ' + (ok ? 'ok' : 'bad'); };
+const T = window.T, HERE = document.documentElement.dataset.here ?? '', UP = document.documentElement.dataset.root || '';
+const say = (el, text, ok) => { el.textContent = T(text); el.className = 'status ' + (ok ? 'ok' : 'bad'); };
 const MSG = {
   'auth/invalid-credential': 'That name and password do not match. Check both and try again.',
   'auth/email-already-in-use': 'We could not create that account. If you already have one, sign in or reset your password.',
@@ -19,9 +20,9 @@ const isMail = v => v.includes('@'), okName = v => /^[a-z0-9_]{3,20}$/.test(v), 
 const why = e => MSG[e.code] || 'That did not work. Try again in a moment.';
 
 const signin = $('#signin'), contact = $('#contact');
-if (window.top !== window.self && signin && cfg) { document.body.textContent = 'Open Crochetto in its own tab to sign in.'; throw new Error('framed'); }
+if (window.top !== window.self && signin && cfg) { document.body.textContent = T('Open Crochetto in its own tab to sign in.'); throw new Error('framed'); }
 
-if (contact && window.Site) window.Site.ready.then(s => { if (s.contactOff) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'We are not taking messages right now. Please come back soon.'; contact.replaceWith(n); } });
+if (contact && window.Site) window.Site.ready.then(s => { if (s.contactOff) { const n = document.createElement('p'); n.className = 'note'; n.textContent = T('We are not taking messages right now. Please come back soon.'); contact.replaceWith(n); } });
 if (!cfg) {
   document.querySelectorAll('[data-soon]').forEach(n => { n.hidden = false; });
   document.querySelectorAll('[data-live] button, [data-live] input, [data-live] textarea, [data-live] select').forEach(n => { n.disabled = true; });
@@ -30,8 +31,8 @@ if (!cfg) {
 
 function list(el) {
   const ids = window.Store.get('saved', []), all = window.PATTERNS; el.replaceChildren();
-  if (!ids.length) { const li = document.createElement('li'); li.textContent = 'Nothing saved yet. Turn over a pattern card and press Save pattern.'; el.append(li); }
-  ids.filter(i => all[i]).forEach(i => { const li = document.createElement('li'), a = document.createElement('a'); a.href = 'patterns/' + i + '.html'; a.textContent = all[i]; li.append(a); el.append(li); });
+  if (!ids.length) { const li = document.createElement('li'); li.textContent = T('Nothing saved yet. Turn over a pattern card and press Save pattern.'); el.append(li); }
+  ids.filter(i => all[i]).forEach(i => { const li = document.createElement('li'), a = document.createElement('a'); a.href = 'patterns/' + i + '.html'; a.textContent = T(all[i]); li.append(a); el.append(li); });
 }
 function local() { list($('#saved')); }
 
@@ -53,7 +54,7 @@ async function start() {
   if (!signin) return;
 
   const auth = A.getAuth(app), st = $('#auth-status'), mode = { up: false };
-  const setMode = up => { mode.up = up; $('#auth-title').textContent = up ? 'Create your account' : 'Sign in'; $('#go').textContent = up ? 'Create account' : 'Sign in'; $('#swap').textContent = up ? 'I already have an account' : 'Create an account'; $('#pw').autocomplete = up ? 'new-password' : 'current-password'; $('#hint').hidden = !up; $('#agree-row').hidden = !up; $('#agree').required = up; st.textContent = ''; };
+  const setMode = up => { mode.up = up; $('#auth-title').textContent = T(up ? 'Create your account' : 'Sign in'); $('#go').textContent = T(up ? 'Create account' : 'Sign in'); $('#swap').textContent = T(up ? 'I already have an account' : 'Create an account'); $('#pw').autocomplete = up ? 'new-password' : 'current-password'; $('#hint').hidden = !up; $('#agree-row').hidden = !up; $('#agree').required = up; st.textContent = ''; };
   $('#swap').onclick = () => setMode(!mode.up); setMode(location.hash !== '#sign-in');
   signin.onsubmit = async e => {
     e.preventDefault(); const typed = $('#mail').value.trim(), pw = $('#pw').value, fan = !isMail(typed), low = typed.toLowerCase(), mail = fan ? low + FAN : typed;

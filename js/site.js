@@ -2,7 +2,8 @@
    Counting stores no name, address, cookie or ID: only the page, country (from the time zone), device type and the site people came from. */
 (function () {
   'use strict';
-  const cfg = window.CROCHETTO || {}, fb = cfg.firebase, root = document.documentElement.dataset.root || '', slug = document.documentElement.dataset.page || '';
+  const AR = window.AR || null; window.T = (s, v) => { let t = (AR && AR[s]) || s; if (v) for (const k in v) t = t.replace('{' + k + '}', v[k]); return t; };   // script texts, in Arabic on Arabic pages
+  const cfg = window.CROCHETTO || {}, fb = cfg.firebase, root = document.documentElement.dataset.root || '', slug = document.documentElement.dataset.page || '', pages = document.documentElement.dataset.here ?? root;
   const base = fb && 'https://firestore.googleapis.com/v1/projects/' + fb.projectId + '/databases/(default)/documents', here = document.currentScript.src;
   const val = v => v.stringValue ?? v.booleanValue ?? v.timestampValue ?? (v.integerValue != null ? +v.integerValue : v.arrayValue ? (v.arrayValue.values || []).map(val) : v.mapValue ? obj(v.mapValue.fields) : null);
   const obj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, val(v)]));
@@ -30,8 +31,8 @@
     const hide = s.hidden || [];
     if (hide.length) document.querySelectorAll('main a[href]').forEach(a => { if (hide.some(h => a.href.endsWith('/' + h + '.html'))) { const li = a.closest('.cards>li'); if (li) li.remove(); else if (a.closest('.text')) a.replaceWith(...a.childNodes); } });
     const packs = document.querySelector('[data-pats]'); if (packs) { const none = !packs.children.length; document.querySelectorAll('[data-needs]').forEach(x => { x.hidden = none; }); document.querySelectorAll('[data-without]').forEach(x => { x.hidden = !none; }); }
-    if (slug && hide.includes(slug)) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); const p = document.createElement('div'); p.className = 'wrap page'; const h = document.createElement('h1'); h.textContent = 'This page is taking a break'; const a = document.createElement('a'); a.className = 'btn'; a.href = root + 'patterns.html'; a.textContent = 'See the patterns'; p.append(h, a); document.querySelector('main').replaceChildren(p); return; }
-    if (slug && (s.edited || []).includes(slug)) {
+    if (slug && hide.includes(slug)) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); const p = document.createElement('div'); p.className = 'wrap page'; const h = document.createElement('h1'); h.textContent = T('This page is taking a break'); const a = document.createElement('a'); a.className = 'btn'; a.href = pages + 'patterns.html'; a.textContent = T('See the patterns'); p.append(h, a); document.querySelector('main').replaceChildren(p); return; }
+    if (slug && !AR && (s.edited || []).includes(slug)) {   // the owner's edits are in English, so the Arabic page keeps its own text
       try { const [d, R] = await Promise.all([get('pages/' + slug.replace('/', '__')), import(new URL('posts.js', here).href)]); R.apply(document, d); document.title = d.title + ' | Crochetto'; dispatchEvent(new Event('crochetto:edited')); } catch { /* keep the original page */ }
     }
   });

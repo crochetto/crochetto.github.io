@@ -1,5 +1,5 @@
 /* Made by tools/build.py. Pages always come fresh from the internet; a saved copy is only used offline. */
-const NAME = 'crochetto-5c6bf179cf';
+const NAME = 'crochetto-c8fbfe0f3b';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('crochetto-') && x !== NAME).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-here="" data-root="../" data-page="">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انضموا أو سجّلوا الدخول | Crochetto</title>
+<meta name="description" content="أنشئوا حساب Crochetto مجانيًا لحفظ الباترونات ومكانكم في كل صف.">
+
+<meta name="robots" content="noindex">
+<meta property="og:site_name" content="Crochetto"><meta property="og:locale" content="ar"><meta property="og:type" content="website"><meta property="og:title" content="انضموا أو سجّلوا الدخول | Crochetto"><meta property="og:description" content="أنشئوا حساب Crochetto مجانيًا لحفظ الباترونات ومكانكم في كل صف."><meta property="og:url" content="https://crochetto.github.io/ar/account.html"><meta property="og:image" content="https://crochetto.github.io/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
+<meta name="theme-color" content="#8e1f2b">
+<link rel="icon" type="image/png" sizes="192x192" href="../img/favicon.png"><link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="preload" href="../fonts/lalezar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css?v=43c94595">
+<link rel="alternate" type="application/rss+xml" title="Crochetto" href="../feed.xml">
+</head>
+<body>
+<a class="skip" href="#main">انتقلوا إلى المحتوى</a>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="../img/logo.webp" alt="" width="50" height="50">Crochetto</a>
+<div class="lang" role="group" aria-label="اللغة"><a lang="en" hreflang="en" href="../account.html">English</a><span lang="ar" aria-current="true">العربية</span></div><button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">القائمة</button>
+<nav id="nav" aria-label="القائمة الرئيسية"><a href="patterns.html">الباترونات</a><a href="picture-to-stitches.html">من صورة إلى غرز</a><a href="news.html">المقالات والفيديوهات</a><a href="about.html">من نحن</a><a href="contact.html">اتصلوا بنا</a><a class="btn" href="account.html" aria-current="page">انضموا أو سجّلوا الدخول</a></nav></div></header>
+<main id="main">
+<section class="page"><div class="wrap split" style="align-items:start"><div><h1>سلة الكروشيه الخاصة بكم</h1><p class="lead">احفظوا الباترونات وعلّموا الصفوف المنجزة. سجّلوا الدخول لتنتقل معكم إلى كل جهاز.</p><h2 style="font-size:1.6rem">الباترونات المحفوظة</h2><ul id="saved"></ul><p><a class="btn" href="patterns.html">ابحثوا عن باترون</a></p></div>
+<div class="panel"><div id="guest" data-live><p class="note" data-soon hidden>ستفتح الحسابات قريبًا. يمكنكم حفظ الباترونات الآن وستبقى على هذا الجهاز.</p><h2 id="auth-title">أنشئوا حسابكم</h2><div data-google hidden><button class="btn line" type="button" id="google" style="width:100%">المتابعة عبر Google</button><p style="text-align:center;margin:14px 0">أو اختاروا اسم مستخدم</p></div>
+<form id="signin"><div class="f"><label class="l" for="mail">اسم المستخدم أو البريد الإلكتروني</label><input type="text" id="mail" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" required><small>مع بريد إلكتروني يمكنكم استعادة كلمة مرور ضائعة، ومع اسم مستخدم فقط لا يمكن ذلك.</small></div><div class="f"><label class="l" for="pw">كلمة المرور</label><input type="password" id="pw" autocomplete="new-password" required><small id="hint">10 أحرف على الأقل. لا تعيدوا استخدام كلمة مرور من موقع آخر.</small></div><div class="f" id="agree-row"><label><input type="checkbox" id="agree" required> عمري 13 عامًا أو أكثر وأوافق على <a href="terms.html">الشروط</a> و<a href="privacy.html">صفحة الخصوصية</a>.</label></div><div class="row"><button class="btn" type="submit" id="go">إنشاء الحساب</button><button class="btn line" type="button" id="swap">لدي حساب بالفعل</button></div><p style="margin:16px 0 0"><button class="btn line" type="button" id="forgot">استعادة كلمة المرور</button></p><p class="status" id="auth-status" role="status"></p></form></div>
+<div id="member" hidden><h2>أهلًا، <span id="who" style="overflow-wrap:anywhere"></span></h2><p>الباترونات المحفوظة والصفوف المنجزة موجودة في حسابكم.</p><div class="row"><a class="btn brass" id="desk-link" href="../admin.html" hidden>فتح لوحة التحكم</a><button class="btn" type="button" id="out">تسجيل الخروج</button><button class="btn line" type="button" id="delete">حذف حسابي</button></div><div id="sure" hidden style="margin-top:18px"><p class="note">سيحذف هذا حسابكم والباترونات المحفوظة نهائيًا.</p><button class="btn" type="button" id="really">نعم، احذف حسابي</button></div><p class="status" id="me-status" role="status"></p></div></div></div></section></main>
+<footer><div class="wrap"><div class="cols">
+<div><a class="brand" href="index.html"><img src="../img/logo.webp" alt="" width="50" height="50">Crochetto</a><p style="margin-top:14px">باترونات كروشيه مجانية، وشروحات فيديو، وأداة تحوّل صوركم إلى غرز.</p></div>
+<div><h2>اصنعوا</h2><a href="patterns.html">الباترونات</a><a href="picture-to-stitches.html">من صورة إلى غرز</a><a href="news.html">المقالات والفيديوهات</a></div>
+<div><h2>تابعونا</h2><a href="https://www.youtube.com/@learncrochetto" rel="noopener">YouTube</a><a href="https://www.pinterest.com/crochettoworld/" rel="noopener">Pinterest</a><a href="account.html">حسابكم</a></div>
+<div><h2>Crochetto</h2><a href="about.html">من نحن</a><a href="contact.html">اتصلوا بنا</a><a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a></div>
+</div><small>© 2026 Crochetto. اصنعوا ما تشاؤون وبيعوا ما تصنعونه بأيديكم. نرجو عدم إعادة بيع الباترونات.</small></div></footer>
+<dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="../img/logo.webp" alt="" width="96" height="96"><h2 id="adt">نرجو إيقاف مانع الإعلانات هنا</h2><p>كل باترونات Crochetto مجانية، والإعلانات هي ما سيُبقيها كذلك. افتحوا مانع الإعلانات واسمحوا بهذا الموقع ثم أعيدوا تحميل الصفحة.</p><div class="row"><button class="btn" id="ad-reload" type="button">سمحت به، أعد التحميل</button><button class="btn line" id="ad-later" type="button">المتابعة الآن</button></div></div></dialog>
+<script src="../js/config.js?v=43c94595"></script><script src="../js/ar.js?v=43c94595"></script><script src="../js/site.js?v=43c94595"></script><script src="../js/patterns.js?v=43c94595"></script><script src="../js/main.js?v=43c94595"></script><script type="module" src="../js/account.js?v=43c94595"></script>
+</body>
+</html>

@@ -44,6 +44,10 @@ def crumbs(*l): return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type':
 ORG = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Crochetto', 'url': SITE, 'logo': SITE + 'img/icon-180.png', 'sameAs': ['https://www.youtube.com/@learncrochetto', 'https://www.pinterest.com/crochettoworld/']}
 made = {}
 def OGI(img, p): return SITE + (p['cover'] or 'img/share.jpg') if p and (p['cover'] or not p['video']) else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p else SITE + img
+import arabic
+from urllib.parse import quote, unquote
+DOCS = {}   # finished English pages, for their Arabic twins
+def twin(path): return not path.startswith('posts/') and path not in ('404.html', 'admin.html')
 def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, ld=(), ads=True, kw='', post=None, vid=''):
     if path in SEO:
         title, desc, h1, kw = SEO[path]
@@ -60,6 +64,11 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
     foot = ''.join(f'<script src="{r}js/{s}"></script>' if s not in MOD else f'<script type="module" src="{r}js/{s}"></script>' for s in ('config.js', 'site.js', *scripts))
     foot = foot.replace(f'<script type="module"', f'<script src="{r}js/main.js"></script><script type="module"', 1) if set(scripts) & set(MOD) else foot + f'<script src="{r}js/main.js"></script>'
     if 'studio.js' in scripts: foot = foot.replace(f'<script src="{r}js/studio.js"></script>', '') + f'<script src="{r}js/studio.js"></script>'
+    other = 'ar/' + (path if twin(path) else 'news.html' if path.startswith('posts/') else 'index.html')
+    switch = f'<div class="lang" role="group" aria-label="Language"><span lang="en" aria-current="true">English</span><a lang="ar" hreflang="ar" href="{r}{other}">العربية</a></div>'
+    tail = '' if path == 'index.html' else path
+    alt = f'<link rel="alternate" hreflang="en" href="{SITE}{tail}"><link rel="alternate" hreflang="ar" href="{SITE}ar/{tail}"><link rel="alternate" hreflang="x-default" href="{SITE}{tail}">\n'
+    body = re.sub(r'<option>([^<]+)</option>', r'<option value="\1">\1</option>', body)
     doc = f'''<!DOCTYPE html>
 <html lang="en" data-root="{r}" data-page="{path[:-5] if path.startswith(('videos/', 'patterns/')) else ''}"{f' data-post="{post["id"]}" data-rev="{post["rev"]}"' if post else ''}>
 <head>
@@ -70,7 +79,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {f'<meta name="keywords" content="{e(kw)}">' if kw else ''}
-{'<link rel="canonical" href="'+url+'"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">' if index else '<meta name="robots" content="noindex">' if path != 'post.html' else ''}
+{alt if index and twin(path) else ''}{'<link rel="canonical" href="'+url+'"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">' if index else '<meta name="robots" content="noindex">' if path != 'post.html' else ''}
 <meta property="og:site_name" content="Crochetto"><meta property="og:type" content="{'article' if path.startswith(('videos/', 'patterns/', 'posts/')) else 'website'}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{OGI(img, post)}">{'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">' if not post else ''}{f'<meta property="og:video" content="https://www.youtube.com/embed/{vid}"><meta property="og:video:type" content="text/html">' if vid else ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#8e1f2b">
@@ -82,7 +91,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="{r}index.html"><img src="{r}img/logo.webp" alt="" width="50" height="50">Crochetto</a>
-<button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+{switch}<button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
 <nav id="nav" aria-label="Main">{nav}<a class="btn" href="{r}account.html"{cur('account.html')}>Join or sign in</a></nav></div></header>
 <main id="main">{body.replace('{r}', r)}</main>
 <footer><div class="wrap"><div class="cols">
@@ -100,6 +109,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
     doc = re.sub(r'<img src="((?:\.\./)*img/([\w-]+))\.webp"[^>]*>', lambda m: f'<picture><source type="image/avif" srcset="{m[1]}.avif">{m[0]}</picture>' if (ROOT / f'img/{m[2]}.avif').exists() and m[2] != 'logo' else m[0], doc)
     made[path] = hashlib.sha1((title + desc + re.sub(r'</?(?:picture|source)[^>]*>', '', body)).encode()).hexdigest()[:12]   # the words and pictures only, so a new menu or style does not look like new content
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
+    if twin(path): DOCS[path] = (doc, index)
 
 # YouTube's own player and play button. Never add autoplay or a custom play button: YouTube does not count those plays as views.
 # UPLOADS is the channel's automatic list of every upload, newest first, so new videos appear here by themselves.
@@ -235,14 +245,44 @@ page('terms.html', 'Terms | Crochetto', 'Simple rules for using Crochetto patter
 <section class="page"><div class="wrap text"><h1>Terms</h1><p>Last updated 18 December 2026</p><h2>Using the patterns</h2><p>Make as many as you like, for yourself, as gifts or to sell. Please do not copy, translate or sell the written patterns or pictures themselves. Share a link to the page instead.</p><h2>Your own pictures</h2><p>Charts you make from your own pictures are yours. Only use pictures you have the right to use, especially if you plan to sell the result.</p><h2>Safety</h2><p>Buttons, beads and small parts can choke a young child. For children under three, embroider details with yarn. Check handmade toys often and throw away any that come apart.</p><h2>Accounts</h2><p>Keep your password to yourself. We may close accounts used to harm the site or other people.</p><h2>No guarantee</h2><p>We work to keep patterns correct, but sizes depend on your yarn, hook and tension. The site is provided as it is.</p></div></section>''', ads=False)
 page('404.html', 'Page not found | Crochetto', 'This page does not exist.', f'''<section class="page"><div class="wrap text"><h1>This row does not exist</h1><p class="lead">The page may have moved, or the address has a typo.</p><a class="btn" href="{SITE}patterns.html">Go to the patterns</a></div></section>''', index=False, ads=False)
 
+# ---- Arabic: the same pages again in ar/, right to left. Translations live in tools/ar.json, script texts in js/ar.js.
+def make_ar(path, doc, index):
+    here = path.rsplit('/', 1)[0] + '/' if '/' in path else ''
+    r = '../' * path.count('/')
+    def link(m):
+        t = m[2]; base, sep, rest = re.match(r'([^?#]*)([?#]?)(.*)', t, re.S).groups(); full = os.path.normpath(here + base) if base else ''
+        if not base or full in DOCS: return m[0]
+        if full.startswith('downloads/') and (ROOT / 'downloads/ar' / full[10:]).exists(): return f'{m[1]}="../{r}downloads/ar/{full[10:]}"'
+        return f'{m[1]}="../{t}"'
+    pdf = re.search(r'href="(?:\.\./)*downloads/([\w.-]+\.pdf)"', doc)
+    doc = re.sub(r'<div class="lang".*?</div>', lambda m: f'<div class="lang" role="group" aria-label="اللغة"><a lang="en" hreflang="en" href="@@{r}{path}">English</a><span lang="ar" aria-current="true">العربية</span></div>', doc, flags=re.S)
+    doc = re.sub(r'\b(href|src|srcset)="(?!https?:|#|data:|mailto:|//|@@)([^"]*)"', link, doc).replace('"@@', '"../')
+    doc = doc.replace('<html lang="en" data-root="' + r + '"', f'<html lang="ar" dir="rtl" data-here="{r}" data-root="../{r}"').replace('fonts/caprasimo.woff2" as', 'fonts/lalezar.woff2" as')
+    doc = re.sub(r'(<script src="[^"]*js/)(site\.js)', r'\1ar.js?v=' + VER + r'"></script>\1\2', doc, count=1)
+    if pdf and (ROOT / 'downloads/ar' / pdf[1]).exists(): doc = re.sub(r'\b\d+ KB\b', f"{round((ROOT / 'downloads/ar' / pdf[1]).stat().st_size / 1024)} كيلوبايت", doc)
+    tr = lambda m: m[1] + quote(re.sub(r'</?\d+>', '', arabic.look(unquote(m[2]), path) or unquote(m[2])), safe='')
+    doc = re.sub(r'((?:description|text)=)([^&"]+?)(?=%20https%3A|")', tr, doc)
+    doc = arabic.translate(doc, path)
+    own = re.escape(SITE); keep = re.findall(r'<link rel="alternate" hreflang[^>]*>', doc); doc = re.sub(r'<link rel="alternate" hreflang[^>]*>', '\x00', doc)
+    doc = re.sub(own + r'(?=(?:videos|patterns)/[\w-]+\.html|(?:patterns|news|about|contact|privacy|terms|account|picture-to-stitches)\.html)', SITE + 'ar/', doc)
+    doc = re.sub(re.escape(quote(SITE, safe='')) + r'(?=(?:videos|patterns)%2F)', quote(SITE + 'ar/', safe=''), doc)
+    if path == 'index.html': doc = doc.replace(f'rel="canonical" href="{SITE}"', f'rel="canonical" href="{SITE}ar/"').replace(f'property="og:url" content="{SITE}"', f'property="og:url" content="{SITE}ar/"')
+    doc = re.sub('\x00', lambda m: keep.pop(0), doc).replace('property="og:type"', 'property="og:locale" content="ar"><meta property="og:type"', 1)
+    f = ROOT / 'ar' / path; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(doc)
+    made['ar/' + path] = hashlib.sha1(re.sub(r'\?v=\w+', '', re.search(r'<title>.*?</title>', doc)[0] + re.search(r'<main.*?</main>', doc, re.S)[0]).encode()).hexdigest()[:12]
+    if index: urls.append(SITE + 'ar/' + ('' if path == 'index.html' else path))
+for _p, (_doc, _i) in list(DOCS.items()): make_ar(_p, _doc, _i)
+if arabic.missing: print('Not in Arabic yet, add these to tools/ar.json:', *(f'\n  {w}: {k}' for k, w in list(arabic.missing.items())[:40]))
+
 _d = ROOT / 'tools/dates.json'; dates = json.loads(_d.read_text()) if _d.exists() else {}; today = datetime.date.today().isoformat()
 dates = {k: dates[k] if k in dates and dates[k][0] == h else [h, today] for k, h in made.items()}; _d.write_text(json.dumps(dates, indent=0) + '\n')
 vids = {SITE + f"videos/{v['slug']}.html": (v['id'], v['title'], v['desc'], *DATES.get(v['id'], (None, None))) for v in VIDEOS} | {SITE + f"posts/{p['slug']}.html": (p['video'], p['title'], psum(p), p['at'], None) for p in POSTS if p['video']}
+vids |= {SITE + f"ar/videos/{v['slug']}.html": (v['id'], arabic.look(v['title']) or v['title'], arabic.look(v['desc']) or v['desc'], *DATES.get(v['id'], (None, None))) for v in VIDEOS}
 def vmap(u):
     if u not in vids: return ''
     i, t, d, at, secs = vids[u]
     return f'<video:video><video:thumbnail_loc>https://i.ytimg.com/vi/{i}/hqdefault.jpg</video:thumbnail_loc><video:title>{e(t)}</video:title><video:description>{e(d)}</video:description><video:player_loc>https://www.youtube.com/embed/{i}</video:player_loc>' + (f'<video:duration>{secs}</video:duration>' if secs else '') + (f'<video:publication_date>{at}</video:publication_date>' if at else '') + '</video:video>'
-(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{dates[u[len(SITE):] or "index.html"][1]}</lastmod>{vmap(u)}</url>\n' for u in urls) + '</urlset>\n')
+(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{dates[u[len(SITE):] + ('index.html' if u.endswith('/') else '')][1]}</lastmod>{vmap(u)}</url>\n' for u in urls) + '</urlset>\n')
 feed = [(p['title'], SITE + f"posts/{p['slug']}.html", psum(p), datetime.datetime.fromisoformat(p['at'][:19] + '+00:00')) for p in POSTS] + [(v['title'], SITE + f"videos/{v['slug']}.html", v['desc'], datetime.datetime.fromisoformat(DATES[v['id']][0])) for v in VIDEOS if v['id'] in DATES]
 (ROOT / 'sitemap.txt').write_text(''.join(u + '\n' for u in urls))   # a plain copy of the list for Search Console
 (ROOT / 'feed.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Crochetto</title><link>' + SITE + '</link><description>Free crochet patterns, videos and tips</description>' + ''.join(f'<item><title>{e(t)}</title><link>{u}</link><guid>{u}</guid><description>{e(d)}</description><pubDate>{w:%a, %d %b %Y %H:%M:%S %z}</pubDate></item>' for t, u, d, w in feed) + '</channel></rss>\n')

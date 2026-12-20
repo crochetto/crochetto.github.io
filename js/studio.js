@@ -3,9 +3,9 @@
   'use strict';
   const $ = s => document.querySelector(s), cv = $('#chart'), ctx = cv.getContext('2d');
   let rows, pal, view = 'stitch', pick = 0, source = null, undo = [];
-  const name = i => 'Color ' + String.fromCharCode(65 + i);
+  const T = window.T, name = i => T('Color') + ' ' + String.fromCharCode(65 + i);
   const hex = p => '#' + p.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-  const st = t => { $('#tool-status').textContent = t; };
+  const st = t => { $('#tool-status').textContent = T(t); };
   const S = () => Math.max(6, Math.min(18, Math.floor(Math.min(820, $('.stage').clientWidth - 32) / rows[0].length)));
   const ink = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 > 140 ? '#2b1a10' : '#f6ead3'; };
 
@@ -26,13 +26,13 @@
     for (let n = 1; n <= h; n++) {
       const line = rows[h - n].slice(); if (n % 2) line.reverse();        // odd rows are worked right to left
       const run = []; line.forEach(v => { const l = run[run.length - 1]; if (l && l[0] === v) l[1]++; else run.push([v, 1]); });
-      const li = document.createElement('li'), b = document.createElement('b'); b.textContent = 'Row ' + n + (n % 2 ? ' (right side): ' : ' (wrong side): ');
-      li.append(b, run.map(([v, k]) => k + ' sc ' + name(v)).join(', ') + '. (' + w + ')'); ol.append(li);
+      const li = document.createElement('li'), b = document.createElement('b'); b.textContent = T(n % 2 ? 'Row {n} (right side): ' : 'Row {n} (wrong side): ', { n });
+      li.append(b, run.map(([v, k]) => k + ' ' + T('sc') + ' ' + name(v)).join(T(', ')) + T('. (') + w + ')'); ol.append(li);
     }
     const g = Math.max(5, +$('#gauge').value || 14), rg = Math.max(5, +$('#rgauge').value || 16);
-    $('#size').textContent = w + ' stitches by ' + h + ' rows, about ' + Math.round(w / g * 10) + ' by ' + Math.round(h / rg * 10) + ' cm. Chain ' + (w + 1) + ' to start.';
+    $('#size').textContent = T('{w} stitches by {h} rows, about {x} by {y} cm. Chain {c} to start.', { w, h, x: Math.round(w / g * 10), y: Math.round(h / rg * 10), c: w + 1 });
     const box = $('#sw'); box.replaceChildren();
-    pal.forEach((p, i) => { const k = rows.flat().filter(v => v === i).length, b = document.createElement('button'); b.type = 'button'; b.style.background = p; b.style.color = ink(p); b.textContent = String.fromCharCode(65 + i); b.setAttribute('aria-pressed', i === pick); b.setAttribute('aria-label', name(i) + ', ' + k + ' stitches'); b.title = k + ' stitches'; b.onclick = () => { pick = i; words(); }; box.append(b); });
+    pal.forEach((p, i) => { const k = rows.flat().filter(v => v === i).length, b = document.createElement('button'); b.type = 'button'; b.style.background = p; b.style.color = ink(p); b.textContent = String.fromCharCode(65 + i); b.setAttribute('aria-pressed', i === pick); b.setAttribute('aria-label', name(i) + T(', ') + T('{k} stitches', { k })); b.title = T('{k} stitches', { k }); b.onclick = () => { pick = i; words(); }; box.append(b); });
     $('#recolor').value = pal[pick];
   }
   const all = () => { draw(); words(); };
@@ -55,7 +55,7 @@
     }
     const used = [...new Set(lab)].sort((a, b) => lab.filter(l => l === b).length - lab.filter(l => l === a).length);
     pal = used.map(i => hex(cen[i])); rows = []; for (let y = 0; y < h; y++) rows.push(lab.slice(y * w, y * w + w).map(l => used.indexOf(l)));
-    pick = 0; undo = []; all(); keep(); st('Chart ready: ' + pal.length + ' colors.');
+    pick = 0; undo = []; all(); keep(); st(T('Chart ready: {k} colors.', { k: pal.length }));
   }
   $('#file').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -66,8 +66,8 @@
   for (const i of ['#wide', '#cols']) { $(i).oninput = out; $(i).onchange = convert; }
   for (const i of ['#gauge', '#rgauge']) $(i).onchange = () => { if (source) convert(); else words(); };
   $('#kitty').onclick = () => { source = null; const r = Fabric.decode(Mascot.rows); kitty(r); };
-  function kitty(r) { const im = new Image(); im.onload = () => { source = im; convert(); }; im.src = 'img/logo.png'; }
-  $('#view').onclick = () => { view = view === 'stitch' ? 'chart' : 'stitch'; $('#view').textContent = view === 'stitch' ? 'Show as a grid' : 'Show as stitches'; draw(); };
+  function kitty(r) { const im = new Image(); im.onload = () => { source = im; convert(); }; im.src = (document.documentElement.dataset.root || '') + 'img/logo.png'; }
+  $('#view').onclick = () => { view = view === 'stitch' ? 'chart' : 'stitch'; $('#view').textContent = T(view === 'stitch' ? 'Show as a grid' : 'Show as stitches'); draw(); };
   cv.onclick = e => { const b = cv.getBoundingClientRect(), c = Math.floor((e.clientX - b.left) / b.width * rows[0].length), r = Math.floor((e.clientY - b.top) / b.height * rows.length); if (!rows[r] || rows[r][c] == null || rows[r][c] === pick) return; undo.push([r, c, rows[r][c]]); rows[r][c] = pick; all(); keep(); };
   $('#undo').onclick = () => { const u = undo.pop(); if (!u) return st('Nothing to undo.'); rows[u[0]][u[1]] = u[2]; all(); keep(); };
   $('#recolor').oninput = e => { pal[pick] = e.target.value; all(); keep(); };

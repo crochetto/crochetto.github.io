@@ -3,6 +3,7 @@
 import sys, json, pathlib, base64
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'tools'))
 from videos import VIDEOS
+import arabic
 from playwright.sync_api import sync_playwright
 P = json.loads((ROOT / 'tools/patterns.json').read_text())
 b64 = lambda f: base64.b64encode((ROOT / f).read_bytes()).decode()
@@ -31,7 +32,10 @@ for k, p in P.items():
     for s in p['parts']: bl += [('steps', s['t'], s['r'])] + ([('p', s['n'])] if s.get('n') else [])
     bl += [('h', 'Finishing'), ('ol', p['finish'])] + ([('p', p['safe'])] if p.get('safe') else [])
     jobs.append(('crochetto-' + k, doc(p['name'], p['desc'], k, bl, f'patterns/{k}.html')))
-(ROOT / 'downloads').mkdir(exist_ok=True)
+(ROOT / 'downloads/ar').mkdir(parents=True, exist_ok=True)
+AR = f'''@font-face{{font-family:C;src:url(data:font/woff2;base64,{b64("fonts/lalezar.woff2")});unicode-range:U+0600-06FF}}@font-face{{font-family:H;src:url(data:font/woff2;base64,{b64("fonts/readex.woff2")});font-weight:100 900;unicode-range:U+0600-06FF}}body{{line-height:1.7}}h1,h2{{line-height:1.35}}td,th{{text-align:right;padding:6px 0 6px 10px}}ul,ol{{padding:0 20px 0 0}}'''
+jobs += [('ar/' + n, arabic.translate(h.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace('</style>', AR + '</style>').replace('crochetto.github.io/videos', 'crochetto.github.io/ar/videos').replace('crochetto.github.io/patterns', 'crochetto.github.io/ar/patterns'), 'pdf ' + n)) for n, h in jobs]
+for k, w in arabic.missing.items(): print('Not in Arabic yet:', w, '|', k)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); g = b.new_page()
     for n, h in jobs:

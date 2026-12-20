@@ -12,7 +12,9 @@ jobs:
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/fetch_posts.py && python3 tools/build.py && python3 tools/ping.py
+      - run: python3 tools/fetch_posts.py && python3 tools/build.py
+      - run: python3 tools/ping.py
+        continue-on-error: true   # only a notice to search engines, never a reason to stop
       - name: Save changes and refresh the site
         run: |
           git add -A

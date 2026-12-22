@@ -167,12 +167,25 @@ def render(blocks, toc=None):
         elif k in ('ul', 'ol'): out += f'<{k}>' + ''.join(f'<li>{x}</li>' for x in b[1]) + f'</{k}>'
         elif k == 'steps': out += f'<h3>{b[1]}</h3><ul class="steps">' + ''.join(f'<li><label><input type="checkbox"><b>{x}</b><span>{y}</span></label></li>' for x, y in b[2]) + '</ul>'
         elif k == 'table': out += '<div class="scroll"><table><thead><tr>' + ''.join(f'<th scope="col">{x}</th>' for x in b[1]) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in b[2]) + '</tbody></table></div>'
+        elif k == 'photos': out += f'<h3>{b[1]}</h3><ol class="photosteps">' + ''.join(f'<li><img src="{{r}}img/{n}.webp" alt="" width="640" height="480" loading="lazy"><span>{c}</span></li>' for n, c in b[2]) + '</ol>'
         elif k == 'svg': out += f'<figure>{b[1]}' + (f'<figcaption>{b[2]}</figcaption>' if b[2] else '') + '</figure>'
     return out
+
+# step photos from the videos, shown before the written pattern; the full set is in the Pattern Book
+STEPS = {
+ 'crochet-chick-keychain': ('Crochet the body', 'chick', ['Yellow, orange and green yarn and a 2.0 mm hook.', 'Round 1: 4 sc in a magic ring.', 'Rounds 3 to 6 grow the top by 4 stitches each round.', 'Round 13: start decreasing. Add the eyes and stuffing before round 15.', 'The sprout: two leaves of ch 4 and 3 sl st.', 'Sew on the wings, feet and sprout, then add a little blush.']),
+ 'christmas-tree-keychain': ('Crochet the tree', 'tree', ['Row 1: a magic ring, ch 2 and 6 dc.', 'Row 2: 2 dc in every stitch, 12 in all.', 'The finished green half circle, 36 stitches.', 'The white lace edge: ch 1, sl st, across the row.', 'The fold: left side up, right side down.', 'Glue the star on the tip of the tree.']),
+ 'crochet-sheep-pattern': ('The one trick that makes the wool', 'sheep', ['The wool is made of chain loops in the free front loops.', 'The same pattern in green, blue, pink and brown.']),
+}
+def with_photos(v):
+    if v['slug'] not in STEPS: return v['blocks']
+    before, key, caps = STEPS[v['slug']]; bl = list(v['blocks'])
+    i = next(j for j, b in enumerate(bl) if b[0] == 'h' and b[1] == before)
+    return bl[:i] + [('h', 'Step by step in photos'), ('photos', 'Photos from our video', [(f'step-{key}-{n}', c) for n, c in enumerate(caps, 1)]), ('p', 'Want every step in photos? The <a href="../shop.html">Crochetto Pattern Book</a> has the full photo tutorial for this design, ready to print.')] + bl[i:]
 def video_ld(i, t, d, date=None, secs=None): return {'@type': 'VideoObject', 'name': t, 'description': d, 'thumbnailUrl': [f'https://i.ytimg.com/vi/{i}/hqdefault.jpg'], 'embedUrl': f'https://www.youtube.com/embed/{i}', 'contentUrl': f'https://www.youtube.com/watch?v={i}', **({'uploadDate': date} if date else {}), **({'duration': f'PT{secs // 60}M{secs % 60}S'} if secs else {})}
 PROG = '''<div class="no-print"><h2 style="font-size:1.4rem">Your progress</h2><div class="bar"><i></i></div><p id="done" aria-live="polite"></p><button class="btn line" type="button" id="restart">Start over</button></div>'''
 for v in VIDEOS:
-    toc = []; body = render(v['blocks'], toc); words = len(re.sub('<[^>]+>', ' ', body).split())
+    toc = []; body = render(with_photos(v), toc); words = len(re.sub('<[^>]+>', ' ', body).split())
     page(f"videos/{v['slug']}.html", v['title'] + ' | Crochetto', v['desc'], f'''
 <section class="vest edge"><div class="wrap split {'short' if v['short'] else 'wide'}" style="padding:56px 0 70px"><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{v['id']}?rel=0" title="{e(v['title'])}" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><div><h1 style="font-size:clamp(2.2rem,4.6vw,3.5rem)" id="e-title">{v['title']}</h1><p class="lead" id="e-lead">{v['lead']}</p><p class="by">{BY}, {day(max(FIRST, DATES[v['id']][0][:10]))}</p><dl class="facts">{''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in v['facts'])}<div><dt>Reading time</dt><dd>{max(1, round(words / 200))} minutes</dd></div></dl><div class="row"><a class="btn brass" href="#s1">Read the guide</a><a class="btn line" href="#download">Go to the download</a></div></div></div></section>
 <section class="band"><div class="wrap sheet" data-pattern="video-{v['slug']}"><aside><h2 style="font-size:1.4rem">In this guide</h2><ul class="toc">{''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in toc)}<li><a href="#download">Download details</a></li></ul>{PROG if 'class="steps"' in body else ''}</aside>

@@ -59,7 +59,7 @@ async function run() {
   const loadShop = async () => { if (!shop) { const d = await F.getDoc(D('site', 'shop')); shop = d.exists() && Array.isArray(d.data().items) ? d.data().items : []; } return shop; };
   const putShop = async l => { await F.setDoc(D('site', 'shop'), { items: l, at: F.serverTimestamp() }); shop = l; };
   const okLink = u => { if (!u) return true; try { return new URL(u).protocol === 'https:'; } catch { return false; } };
-  const picOf = async id => { if (!id) return 'img/logo.webp'; try { const d = await F.getDoc(D('media', id)); return d.exists() ? d.data().data : 'img/logo.webp'; } catch { return 'img/logo.webp'; } };
+  const picOf = async id => { if (!id) return 'img/logo.webp'; if (/^img\//.test(id)) return id; try { const d = await F.getDoc(D('media', id)); return d.exists() ? d.data().data : 'img/logo.webp'; } catch { return 'img/logo.webp'; } };
   async function shopList() {
     try { await loadShop(); } catch { shop = null; return say('The shop did not load. Check your internet and try again.'); }
     const box = $('#shop-list');

@@ -9,7 +9,8 @@
   const safe = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
   const card = p => {
     const im = el('img', { alt: p.name, loading: 'lazy', width: 600, height: 600 }), link = safe(p.link);
-    if (p.pic) window.Site.get('media/' + p.pic).then(d => { im.src = d.data; }).catch(() => { im.src = (document.documentElement.dataset.root || '') + 'img/logo.webp'; });
+    if (p.pic && /^img\/[\w-]+\.(webp|jpg|png)$/.test(p.pic)) im.src = (document.documentElement.dataset.root || '') + p.pic;   // a picture kept with the website
+    else if (p.pic) window.Site.get('media/' + p.pic).then(d => { im.src = d.data; }).catch(() => { im.src = (document.documentElement.dataset.root || '') + 'img/logo.webp'; });
     else im.src = (document.documentElement.dataset.root || '') + 'img/logo.webp';
     const buy = p.out || !link ? el('span', { className: 'btn line', textContent: T(p.out ? 'Sold out' : 'Coming soon') })
       : el('a', { className: 'btn', href: link, target: '_blank', rel: 'noopener', textContent: T('Buy now') });

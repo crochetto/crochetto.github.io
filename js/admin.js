@@ -44,7 +44,7 @@ async function run() {
   });
 
   // sections
-  const tab = n => { press('[data-tab]', t => t.dataset.tab === n); ['stats', 'items', 'write', 'media', 'mail', 'site'].forEach(x => { $('#t-' + x).hidden = x !== n; }); if (n === 'media') shelf($('#media-list'), false); if (n === 'site') fans(); if (n === 'stats' && S) draw(); window.scrollTo(0, 0); };
+  const tab = n => { press('[data-tab]', t => t.dataset.tab === n); ['stats', 'items', 'write', 'media', 'shop', 'mail', 'site'].forEach(x => { $('#t-' + x).hidden = x !== n; }); if (n === 'shop') shopList(); if (n === 'media') shelf($('#media-list'), false); if (n === 'site') fans(); if (n === 'stats' && S) draw(); window.scrollTo(0, 0); };
   $$('[data-tab]').forEach(t => { t.onclick = () => { say('', true); tab(t.dataset.tab); }; });
   $$('.new').forEach(b => { b.onclick = () => { if (dirty && !leaveOk(b)) return; fresh(); say('', true); tab('write'); }; });
   addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
@@ -52,6 +52,49 @@ async function run() {
   function twice(btn, label, act) { const was = btn.textContent; let armed = false; btn.onclick = async () => { if (!armed) { armed = true; btn.textContent = label; setTimeout(() => { armed = false; btn.textContent = was; }, 5000); return; } try { await act(); } catch { say('That did not work. Check your internet and try again.'); } }; }
   const saveSite = async o => { site = { ...site, ...o }; await F.setDoc(D('site', 'settings'), site); try { sessionStorage.removeItem('crochetto:site'); } catch { /* private window */ } };
   const without = (l, x) => (l || []).filter(v => v !== x), withIt = (l, x) => [...without(l, x), x];
+
+  // ---------- shop: the products are one list in site/shop, which everyone can read and only the owner can change ----------
+  let shop = null, sEdit = null, sPic = '';
+  const KIND = { pdf: 'PDF pattern', kit: 'Crochet kit', merch: 'Merch' };
+  const loadShop = async () => { if (!shop) { const d = await F.getDoc(D('site', 'shop')); shop = d.exists() && Array.isArray(d.data().items) ? d.data().items : []; } return shop; };
+  const putShop = async l => { await F.setDoc(D('site', 'shop'), { items: l, at: F.serverTimestamp() }); shop = l; };
+  const okLink = u => { if (!u) return true; try { return new URL(u).protocol === 'https:'; } catch { return false; } };
+  const picOf = async id => { if (!id) return 'img/logo.webp'; try { const d = await F.getDoc(D('media', id)); return d.exists() ? d.data().data : 'img/logo.webp'; } catch { return 'img/logo.webp'; } };
+  async function shopList() {
+    try { await loadShop(); } catch { shop = null; return say('The shop did not load. Check your internet and try again.'); }
+    const box = $('#shop-list');
+    if (!shop.length) return box.replaceChildren(el('li', { textContent: 'No products yet. Press Add a product to start.' }));
+    box.replaceChildren(...shop.map((p, i) => {
+      const im = el('img', { alt: '' }); picOf(p.pic).then(u => { im.src = u; });
+      const B = (t, f) => { const b = el('button', { type: 'button', className: 'btn line', textContent: t }); if (f) b.onclick = async () => { try { await f(); shopList(); } catch { say('That did not work. Check your internet and try again.'); } }; return b; };
+      const del = B('Delete'); twice(del, 'Delete for good?', async () => { await putShop(shop.filter((_, j) => j !== i)); shopList(); say('Deleted.', true); });
+      const acts = [B('Edit', async () => openShop(i)), B(p.out ? 'Back in stock' : 'Sold out', async () => { await putShop(shop.map((x, j) => j === i ? { ...x, out: !x.out } : x)); say(p.out ? 'It can be bought again.' : 'Marked as sold out.', true); })];
+      if (i) acts.push(B('Move up', async () => { const l = [...shop]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; await putShop(l); }));
+      acts.push(del);
+      return el('li', {}, im, el('div', {}, el('b', { textContent: p.name }), el('span', { textContent: [KIND[p.kind], p.price + ' ' + p.cur, p.out ? 'Sold out' : p.link ? 'On sale' : 'Coming soon (no Buy link yet)'].join(', ') })), el('div', { className: 'row' }, ...acts));
+    }));
+  }
+  function openShop(i) {
+    sEdit = i; const p = i == null ? { kind: 'kit', cur: 'USD' } : shop[i]; sPic = p.pic || '';
+    $('#shop-form-t').textContent = i == null ? 'New product' : 'Edit ' + p.name;
+    $('#sp-kind').value = p.kind || 'kit'; $('#sp-name').value = p.name || ''; $('#sp-price').value = p.price || ''; $('#sp-cur').value = p.cur || 'USD';
+    $('#sp-text').value = p.text || ''; $('#sp-link').value = p.link || ''; $('#sp-out').checked = !!p.out; $('#sp-pic').value = '';
+    const see = $('#sp-see'); see.hidden = !sPic; if (sPic) picOf(sPic).then(u => { see.src = u; });
+    $('#shop-form').hidden = false; $('#sp-name').focus(); $('#shop-form').scrollIntoView({ block: 'start' });
+  }
+  $('#shop-new').onclick = async () => { try { await loadShop(); openShop(null); } catch { say('The shop did not load. Check your internet and try again.'); } };
+  $('#sp-cancel').onclick = () => { $('#shop-form').hidden = true; };
+  $('#sp-pic').onchange = async e => { const f = e.target.files[0]; if (!f) return; say('Adding the photo...', true); try { sPic = await addPic(f); const see = $('#sp-see'); see.src = await picOf(sPic); see.hidden = false; say('Photo added.', true); } catch (x) { say(/picture|size/.test(x.message) ? badPic(x) : 'The photo did not upload. Try another one.'); } };
+  $('#shop-form').onsubmit = async e => {
+    e.preventDefault(); const link = $('#sp-link').value.trim(), price = Number($('#sp-price').value);
+    if (!okLink(link)) return say('The Buy link must start with https://');
+    if (!(price > 0)) return say('Add a price above 0.');
+    const p = { kind: $('#sp-kind').value, name: $('#sp-name').value.trim().slice(0, 80), price: price.toFixed(2).replace(/\.00$/, ''), cur: $('#sp-cur').value, text: $('#sp-text').value.trim().slice(0, 300), pic: sPic, link, out: $('#sp-out').checked };
+    $('#sp-save').disabled = true;
+    try { const l = [...shop]; if (sEdit == null) l.push(p); else l[sEdit] = p; await putShop(l); $('#shop-form').hidden = true; shopList(); say(link ? 'Saved. It is on the Shop page now.' : 'Saved. It shows as Coming soon until you add a Buy link.', true); }
+    catch { say('It did not save. Check your internet and try again.'); }
+    finally { $('#sp-save').disabled = false; }
+  };
 
   // ---------- visitors ----------
   const blank = day => ({ day, views: 0, visitors: 0, pdf: 0, youtube: 0, pages: {}, files: {}, places: {}, devices: {}, refs: {} });

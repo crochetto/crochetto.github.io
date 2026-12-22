@@ -187,3 +187,11 @@ html[lang=ar] body{line-height:1.8}html[lang=ar] h1,html[lang=ar] h2,html[lang=a
 html[lang=ar] h1{font-size:clamp(2.3rem,5.4vw,4rem)}html[lang=ar] .hero h1{font-size:clamp(2.6rem,6vw,4.6rem)}
 html[dir=rtl] #rows,html[dir=rtl] .demo,html[dir=rtl] .stage .scroll{direction:ltr}html[dir=rtl] #rows li{direction:rtl}
 @media(max-width:360px){.top .brand{font-size:0;gap:0}}
+/* shop */
+.products .product{display:flex;flex-direction:column;background:var(--yarn);border-radius:20px;overflow:hidden;box-shadow:0 8px 0 var(--felt-deep)}
+.band.yarn .products .product{background:#fffaf0}
+.product img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--felt)}.product.out img{filter:grayscale(.7);opacity:.75}
+.product .in{display:flex;flex-direction:column;gap:6px;padding:16px 18px 20px;flex:1}.product b{font:400 1.3rem/1.2 Caprasimo,serif;color:var(--bow);overflow-wrap:anywhere}
+.product .price{font-weight:700;font-size:1.15rem}.product p{margin:0;color:var(--soft);font-size:1rem}.product .btn{margin-top:auto;align-self:flex-start}.product .in>.btn{margin-top:12px}
+.soon{color:var(--soft)}.products:empty{display:none}
+html[lang=ar] .product b{line-height:1.35}

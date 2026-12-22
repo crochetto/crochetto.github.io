@@ -1,5 +1,8 @@
 /* Texts that the scripts show, in Arabic. Loaded only on Arabic pages. English on the left must match the scripts word for word. */
 window.AR = {
+"Buy now": "اشتروا الآن",
+"Sold out": "نفدت الكمية",
+"Coming soon": "قريبًا",
 "This page is taking a break": "هذه الصفحة في استراحة",
 "See the patterns": "شاهدوا الباترونات",
 "Saved": "محفوظ",

@@ -14,21 +14,21 @@
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" type="image/png" sizes="192x192" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=e298c0ef">
+<link rel="stylesheet" href="css/site.css?v=de8e4d6c">
 <link rel="alternate" type="application/rss+xml" title="Crochetto" href="feed.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="50" height="50">Crochetto</a>
 <div class="lang" role="group" aria-label="Language"><span lang="en" aria-current="true">English</span><a lang="ar" hreflang="ar" href="ar/index.html">العربية</a></div><button class="btn menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav id="nav" aria-label="Main"><a href="patterns.html">Patterns</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a><a href="about.html">About us</a><a href="contact.html">Contact us</a><a class="btn" href="account.html">Join or sign in</a></nav></div></header>
+<nav id="nav" aria-label="Main"><a href="patterns.html">Patterns</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a><a href="shop.html">Shop</a><a href="about.html">About us</a><a href="contact.html">Contact us</a><a class="btn" href="account.html">Join or sign in</a></nav></div></header>
 <main id="main"><section class="page desk-page"><div class="wrap">
 <div id="setup" class="panel text"><h1>Dashboard</h1><p>Loading...</p></div>
 <div id="gate" class="panel text" hidden><h1>Dashboard</h1><p>This page is for the owner of Crochetto.</p><div data-google hidden style="margin-bottom:24px"><button class="btn line" type="button" id="enter">Sign in with Google</button></div><form id="gate-form"><div class="f"><label class="l" for="gate-name">Username or email</label><input type="text" id="gate-name" autocomplete="username" autocapitalize="none" required></div><div class="f"><label class="l" for="gate-pw">Password</label><input type="password" id="gate-pw" autocomplete="current-password" required></div><button class="btn" type="submit">Sign in</button> <button class="btn line" type="button" id="peek">Show password</button></form><p class="status bad" id="gate-status" role="status"></p></div>
 <div id="denied" class="panel text" hidden><h1>Not an owner account</h1><p>This account cannot publish. If you own the site, add this user ID to the admins list in Firebase:</p><p><code id="uid" style="overflow-wrap:anywhere;font-size:1.1rem"></code></p><button class="btn leave" type="button">Sign out</button></div>
 
 <div id="desk" hidden>
-<nav class="side" aria-label="Dashboard"><button type="button" data-tab="stats" aria-pressed="true">Visitors</button><button type="button" data-tab="items" aria-pressed="false">Posts and pages</button><button type="button" data-tab="write" aria-pressed="false">Write</button><button type="button" data-tab="media" aria-pressed="false">Pictures</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button><button type="button" data-tab="site" aria-pressed="false">Site settings</button><button type="button" class="leave">Sign out</button></nav>
+<nav class="side" aria-label="Dashboard"><button type="button" data-tab="stats" aria-pressed="true">Visitors</button><button type="button" data-tab="items" aria-pressed="false">Posts and pages</button><button type="button" data-tab="write" aria-pressed="false">Write</button><button type="button" data-tab="media" aria-pressed="false">Pictures</button><button type="button" data-tab="shop" aria-pressed="false">Shop</button><button type="button" data-tab="mail" aria-pressed="false">Messages<span id="mail-n"></span></button><button type="button" data-tab="site" aria-pressed="false">Site settings</button><button type="button" class="leave">Sign out</button></nav>
 <div class="work"><p class="status" id="ad-status" role="status"></p>
 
 <div id="t-stats"><div class="head"><h1>Visitors</h1><div class="filters" role="group" aria-label="Time range"><button type="button" data-range="7" aria-pressed="false">7 days</button><button type="button" data-range="28" aria-pressed="true">28 days</button><button type="button" data-range="90" aria-pressed="false">90 days</button></div></div>
@@ -54,6 +54,19 @@
 
 <div id="t-media" hidden><div class="head"><h1>Pictures</h1><label class="btn">Add pictures<input type="file" id="media-add" accept="image/*" multiple class="vh"></label></div><p>Add pictures here, then place them in any post or page with the Picture button. If you delete one that a post uses, it disappears from that post.</p><ul class="shelf" id="media-list"></ul></div>
 
+<div id="t-shop" hidden><div class="head"><h1>Shop</h1><button class="btn" type="button" id="shop-new">Add a product</button></div>
+<p>Products show on the <a href="shop.html" target="_blank">Shop page</a> in the order of this list. People pay on the store page the Buy link opens, so put each product in your store first, then paste its link here.</p>
+<div class="panel"><ul class="items" id="shop-list"></ul></div>
+<form class="panel" id="shop-form" hidden style="margin-top:24px"><h2 id="shop-form-t">New product</h2>
+<div class="f"><label class="l" for="sp-kind">Type</label><select id="sp-kind"><option value="pdf">PDF pattern</option><option value="kit">Crochet kit</option><option value="merch">Merch</option></select></div>
+<div class="f"><label class="l" for="sp-name">Name</label><input type="text" id="sp-name" maxlength="80" required placeholder="Sheep keychain kit"></div>
+<div class="row"><div class="f" style="flex:1 1 160px"><label class="l" for="sp-price">Price</label><input type="number" id="sp-price" min="0.5" max="9999" step="0.01" required inputmode="decimal" placeholder="12.99"></div><div class="f" style="flex:0 1 160px"><label class="l" for="sp-cur">Currency</label><select id="sp-cur"><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="CNY">CNY</option></select></div></div>
+<div class="f"><label class="l" for="sp-text">Short description (optional)</label><textarea id="sp-text" maxlength="300" style="min-height:90px" placeholder="Everything you need for one sheep: 3 colors of cotton yarn, a 2.5 mm hook, safety eyes and the PDF pattern."></textarea></div>
+<div class="f"><label class="l" for="sp-pic">Photo</label><div class="row" style="align-items:center"><img id="sp-see" alt="" hidden style="width:110px;aspect-ratio:1;object-fit:cover;border-radius:12px"><input type="file" id="sp-pic" accept="image/*" style="max-width:100%"></div></div>
+<div class="f"><label class="l" for="sp-link">Buy link from your store</label><input type="url" id="sp-link" maxlength="400" inputmode="url" placeholder="https://..."><small style="display:block;color:var(--soft);margin-top:6px">Leave it empty to show the product as Coming soon.</small></div>
+<div class="f"><label><input type="checkbox" id="sp-out"> Sold out</label></div>
+<div class="row" style="margin-top:18px"><button class="btn" type="submit" id="sp-save">Save product</button><button class="btn line" type="button" id="sp-cancel">Cancel</button></div></form></div>
+
 <div id="t-mail" hidden><h1>Messages</h1><div class="panel"><ul class="items" id="mail-list"></ul></div></div>
 
 <div id="t-site" hidden><h1>Site settings</h1><form class="panel" id="site-form"><h2>Message at the top of every page</h2><div class="f"><label><input type="checkbox" id="bar-on"> Show the message</label></div><div class="f"><label class="l" for="bar-text">Message</label><input type="text" id="bar-text" maxlength="160" placeholder="New video every Friday"></div><div class="f"><label class="l" for="bar-link">Link (optional)</label><input type="text" id="bar-link" maxlength="300" placeholder="https://..."></div><h2>Visitors with an ad blocker</h2><div class="f"><label class="l" for="ad-mode">What they see</label><select id="ad-mode"><option value="soft">A friendly note they can close</option><option value="strict">A note they cannot close until they allow the site</option><option value="off">Nothing</option></select></div><h2>Contact form</h2><div class="f"><label><input type="checkbox" id="contact-on"> Let people send messages</label></div><button class="btn" type="submit">Save settings</button><p class="fine">Visitors see changes within about 5 minutes.</p></form>
@@ -66,11 +79,11 @@
 </main>
 <footer><div class="wrap"><div class="cols">
 <div><a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="50" height="50">Crochetto</a><p style="margin-top:14px">Free crochet patterns, video guides, and a tool that turns your pictures into stitches.</p></div>
-<div><h2>Make</h2><a href="patterns.html">Patterns</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a></div>
+<div><h2>Make</h2><a href="patterns.html">Patterns</a><a href="picture-to-stitches.html">Picture to stitches</a><a href="news.html">Posts and videos</a><a href="shop.html">Shop</a></div>
 <div><h2>Follow</h2><a href="https://www.youtube.com/@learncrochetto" rel="noopener">YouTube</a><a href="https://www.pinterest.com/crochettoworld/" rel="noopener">Pinterest</a><a href="https://www.tiktok.com/@learncrochetto" rel="noopener">TikTok</a><a href="account.html">Your account</a></div>
 <div><h2>Crochetto</h2><a href="about.html">About us</a><a href="contact.html">Contact us</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
 </div><small>© 2026 Crochetto. Make and sell what you crochet. Please do not resell the patterns.</small></div></footer>
-<dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.webp" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>Every Crochetto pattern is free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
-<script src="js/config.js?v=e298c0ef"></script><script src="js/site.js?v=e298c0ef"></script><script src="js/patterns.js?v=e298c0ef"></script><script src="js/main.js?v=e298c0ef"></script><script type="module" src="js/admin.js?v=e298c0ef"></script>
+<dialog id="adnote" aria-labelledby="adt"><div class="in"><img src="img/logo.webp" alt="" width="96" height="96"><h2 id="adt">Please switch off your ad blocker here</h2><p>The patterns on this site are free, and ads are how we plan to keep it that way. Open your ad blocker, allow this site, then reload the page.</p><div class="row"><button class="btn" id="ad-reload" type="button">I allowed it, reload</button><button class="btn line" id="ad-later" type="button">Continue for now</button></div></div></dialog>
+<script src="js/config.js?v=de8e4d6c"></script><script src="js/site.js?v=de8e4d6c"></script><script src="js/patterns.js?v=de8e4d6c"></script><script src="js/main.js?v=de8e4d6c"></script><script type="module" src="js/admin.js?v=de8e4d6c"></script>
 </body>
 </html>

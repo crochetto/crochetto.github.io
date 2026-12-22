@@ -198,3 +198,4 @@ html[lang=ar] .product b{line-height:1.35}
 .photosteps{list-style:none;padding:0;margin:14px 0 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px;counter-reset:ps}
 .photosteps li{margin:0;background:var(--yarn);border-radius:16px;overflow:hidden;counter-increment:ps}.photosteps img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 .photosteps span{display:block;padding:10px 14px 14px;font-size:1rem;line-height:1.45}.photosteps span::before{content:counter(ps);display:inline-grid;place-items:center;width:24px;height:24px;margin-inline-end:8px;border-radius:50%;background:var(--bow);color:#fff;font-weight:700;font-size:.85rem}
+.wantbox{margin-top:10px}.wantbox .btn{width:100%}.product .in>.btn+.wantbox .btn{margin-top:0}.wanted{display:block;color:var(--soft);font-size:.95rem}.soon+.wantbox{max-width:320px}

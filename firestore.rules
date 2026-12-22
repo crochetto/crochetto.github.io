@@ -44,6 +44,14 @@ service cloud.firestore {
       allow write: if owner();
     }
     // Visits: anyone can add one, in exactly this shape and with the real time. Only an owner can read them.
+    // "I'm interested" taps in the shop: only the product, the country and the time. Only an owner can read them.
+    match /wants/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['p', 'c', 'at']) && request.resource.data.keys().hasAll(['p', 'c', 'at'])
+        && request.resource.data.p is string && request.resource.data.p.matches('[a-z0-9-]{1,60}')
+        && request.resource.data.c is string && request.resource.data.c.matches('[A-Z]{2}')
+        && request.resource.data.at == request.time;
+      allow read, delete: if owner();
+    }
     match /hits/{id} {
       allow create: if request.resource.data.keys().hasOnly(['e', 'p', 'c', 'd', 'r', 'n', 'at']) && request.resource.data.keys().hasAll(['e', 'p', 'c', 'd', 'r', 'n', 'at'])
         && request.resource.data.e in ['view', 'pdf', 'youtube']

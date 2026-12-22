@@ -1,5 +1,8 @@
 /* Texts that the scripts show, in Arabic. Loaded only on Arabic pages. English on the left must match the scripts word for word. */
 window.AR = {
+"I'm interested": "أنا مهتم",
+"Thank you! This helps us choose what to make next.": "شكرًا! هذا يساعدنا على اختيار ما نصنعه بعد ذلك.",
+"That did not work. Try again.": "لم ينجح ذلك. حاولوا مرة أخرى.",
 "Buy now": "اشتروا الآن",
 "Sold out": "نفدت الكمية",
 "Coming soon": "قريبًا",

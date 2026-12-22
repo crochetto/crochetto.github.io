@@ -49,6 +49,12 @@
     const id = [...crypto.getRandomValues(new Uint8Array(15))].map(x => x.toString(36).padStart(2, '0')).join('');
     fetch(base + ':commit?key=' + fb.apiKey, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: base.split('/v1/')[1] + '/hits/' + id, fields: { e: S(e), p: S(p), c: S(country()), d: S(d), r: S(r), n: { booleanValue: fresh } } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) }).catch(() => {});
   }
+  // "I'm interested" in a shop product: stores only which product, the country and the time
+  window.Site.want = async k => {
+    if (!/^[a-z0-9-]{1,60}$/.test(k) || st.get('owner') || location.hostname === 'localhost' && !window.__count) return;
+    const { country } = await import(new URL('zones.js', here).href), id = [...crypto.getRandomValues(new Uint8Array(15))].map(x => x.toString(36).padStart(2, '0')).join('');
+    await fetch(base + ':commit?key=' + fb.apiKey, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: base.split('/v1/')[1] + '/wants/' + id, fields: { p: { stringValue: k }, c: { stringValue: country() } } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+  };
   function view() {
     const k = 'crochetto:seen:' + path; try { if (Date.now() - (+sessionStorage.getItem(k) || 0) < 18e5) return; sessionStorage.setItem(k, Date.now()); } catch { /* count it */ }
     const day = new Date().toDateString(), fresh = st.get('day') !== day; if (!off()) st.set('day', day); send('view', path, fresh);

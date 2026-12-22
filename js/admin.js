@@ -60,9 +60,16 @@ async function run() {
   const putShop = async l => { await F.setDoc(D('site', 'shop'), { items: l, at: F.serverTimestamp() }); shop = l; };
   const okLink = u => { if (!u) return true; try { return new URL(u).protocol === 'https:'; } catch { return false; } };
   const picOf = async id => { if (!id) return 'img/logo.webp'; if (/^img\//.test(id)) return id; try { const d = await F.getDoc(D('media', id)); return d.exists() ? d.data().data : 'img/logo.webp'; } catch { return 'img/logo.webp'; } };
+  const keyOf = p => (p.id || p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  let wants = {};
+  const loadWants = async () => { wants = {}; try { const q = await F.getDocs(F.query(C('wants'), F.limit(5000))); q.forEach(d => { const w = d.data(); wants[w.p] = (wants[w.p] || 0) + 1; }); } catch { wants = null; } };
+  const wantLine = k => wants == null ? 'Interested: not loaded' : (wants[k] || 0) + ' interested';
   async function shopList() {
+    await loadWants();
     try { await loadShop(); } catch { shop = null; return say('The shop did not load. Check your internet and try again.'); }
     const box = $('#shop-list');
+    const shelves = el('p', { id: 'shelf-wants', textContent: wants ? 'People who tapped "I\'m interested" on an empty shop section: PDF patterns ' + (wants['shelf-pdf'] || 0) + ', kits ' + (wants['shelf-kit'] || 0) + ', merch ' + (wants['shelf-merch'] || 0) + '.' : '' });
+    $('#shelf-wants')?.remove(); box.parentElement.after(shelves);
     if (!shop.length) return box.replaceChildren(el('li', { textContent: 'No products yet. Press Add a product to start.' }));
     box.replaceChildren(...shop.map((p, i) => {
       const im = el('img', { alt: '' }); picOf(p.pic).then(u => { im.src = u; });
@@ -71,7 +78,7 @@ async function run() {
       const acts = [B('Edit', async () => openShop(i)), B(p.out ? 'Back in stock' : 'Sold out', async () => { await putShop(shop.map((x, j) => j === i ? { ...x, out: !x.out } : x)); say(p.out ? 'It can be bought again.' : 'Marked as sold out.', true); })];
       if (i) acts.push(B('Move up', async () => { const l = [...shop]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; await putShop(l); }));
       acts.push(del);
-      return el('li', {}, im, el('div', {}, el('b', { textContent: p.name }), el('span', { textContent: [KIND[p.kind], p.price + ' ' + p.cur, p.out ? 'Sold out' : p.link ? 'On sale' : 'Coming soon (no Buy link yet)'].join(', ') })), el('div', { className: 'row' }, ...acts));
+      return el('li', {}, im, el('div', {}, el('b', { textContent: p.name }), el('span', { textContent: [KIND[p.kind], p.price + ' ' + p.cur, p.out ? 'Sold out' : p.link ? 'On sale' : 'Coming soon (no Buy link yet)', wantLine(keyOf(p))].join(', ') })), el('div', { className: 'row' }, ...acts));
     }));
   }
   function openShop(i) {
@@ -89,7 +96,7 @@ async function run() {
     e.preventDefault(); const link = $('#sp-link').value.trim(), price = Number($('#sp-price').value);
     if (!okLink(link)) return say('The Buy link must start with https://');
     if (!(price > 0)) return say('Add a price above 0.');
-    const p = { kind: $('#sp-kind').value, name: $('#sp-name').value.trim().slice(0, 80), price: price.toFixed(2).replace(/\.00$/, ''), cur: $('#sp-cur').value, text: $('#sp-text').value.trim().slice(0, 300), pic: sPic, link, out: $('#sp-out').checked };
+    const nm = $('#sp-name').value.trim().slice(0, 80), p = { id: sEdit != null && shop[sEdit].id ? shop[sEdit].id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'item-' + Date.now(), kind: $('#sp-kind').value, name: nm, price: price.toFixed(2).replace(/\.00$/, ''), cur: $('#sp-cur').value, text: $('#sp-text').value.trim().slice(0, 300), pic: sPic, link, out: $('#sp-out').checked };
     $('#sp-save').disabled = true;
     try { const l = [...shop]; if (sEdit == null) l.push(p); else l[sEdit] = p; await putShop(l); $('#shop-form').hidden = true; shopList(); say(link ? 'Saved. It is on the Shop page now.' : 'Saved. It shows as Coming soon until you add a Buy link.', true); }
     catch { say('It did not save. Check your internet and try again.'); }

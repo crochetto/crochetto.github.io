@@ -141,7 +141,14 @@ def vtile(v): return f'''<li><a class="tile" href="{{r}}videos/{v['slug']}.html"
 VT = ''.join(vtile(v) for v in VIDEOS)
 CARD = library.card
 def shelf_of(xs): return '<ul class="cards">' + ''.join(CARD(x) for x in xs) + '</ul>'
-def blocks(cls='', skip=''): return f'<ul class="blocks {cls}">' + ''.join(f'<li><a class="c-{k}" href="{{r}}collections/{k}.html"><b>{c[0]}</b><span>{len(lib(k))} pattern{'s' if len(lib(k)) > 1 else ''}</span><img src="{{r}}img/art-{k}.svg" alt="" width="200" height="200"></a></li>' for k, c in COLLECTIONS.items() if k != skip and lib(k)) + '</ul>'
+# the photos on each collection tile: words from the project's address, best first; new collections use their newest projects
+FACES = {'animals': ['mochi-', 'ellie-', 'toffee-'], 'make-believe': ['noir-', 'bramble-', 'velvet-'], 'minis': ['chick-keychain', 'bonnie-', 'cat-keychain'], 'wear': ['twist-headband', 'slouchy-beanie', 'striped-scarf'], 'home': ['daisy-', 'momo-'], 'holidays': ['bauble', 'tree-keychain', 'boo-']}
+def faces(k):
+    xs = lib(k); first = [x for w in FACES.get(k, []) for x in xs if w in x['href']]; out = []
+    for x in first + xs:
+        if x not in out and not x['img'].startswith('http'): out.append(x)
+    return out[:3]
+def blocks(cls='', skip=''): return f'<ul class="blocks {cls}">' + ''.join(f'<li><a class="b-{k}" href="{{r}}collections/{k}.html"><span class="snaps n{len(faces(k))}">' + ''.join(f'<i><img src="{{r}}{x["img"]}" alt="" width="600" height="600" loading="lazy"></i>' for x in faces(k)) + f"</span><b>{c[0]}</b><span>{len(lib(k))} pattern{'s' if len(lib(k)) > 1 else ''}</span></a></li>" for k, c in COLLECTIONS.items() if k != skip and lib(k)) + '</ul>'
 QUICK = [('patterns.html', 'yarn', 'Patterns'), ('start.html', 'learn', 'Learn'), ('picture-to-stitches.html', 'grid', 'Picture to stitches'), ('news.html', 'play', 'Videos'), ('shop.html', 'bag', 'Shop'), ('account.html', 'heart', 'Saved'), ('about.html', 'cat', 'About us'), ('contact.html', 'mail', 'Contact us')]
 BANDS = [(1, 'An hour or two'), (2, 'One evening'), (3, 'A whole weekend')]
 def timed(n):   # up to four projects of one length, from different collections where possible

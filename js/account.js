@@ -81,24 +81,32 @@ async function start() {
   if (location.hostname === 'localhost') box.hidden = false;
   else Promise.all([ask('accounts:createAuthUri', { providerId: 'google.com', continueUri: location.origin }), ask('projects')]).then(([g, p]) => { box.hidden = !(g.authUri && (p.authorizedDomains || []).includes(location.hostname)); }).catch(() => {});
 
+  // after signing in or signing up, people go straight to the home page, as soon as their saved patterns are in place
+  let going = false, arrived = () => {};
+  const waitForLists = () => { going = true; return new Promise(r => { arrived = r; }); };
+  const goHome = async (lists, text) => {
+    await Promise.race([lists, new Promise(r => setTimeout(r, 4000))]); const u = auth.currentUser;
+    try { sessionStorage.setItem('crochetto:hello', JSON.stringify({ name: u.displayName || u.email.replace(FAN, ''), text: text || '' })); } catch { /* private window */ }
+    location.replace(HERE + 'index.html');
+  };
   const busy = on => { $('#go').disabled = $('#google').disabled = on; $('#go').textContent = T(on ? 'One moment...' : mode.up ? 'Create account' : 'Sign in'); };
   signin.onsubmit = async e => {
     e.preventDefault(); const typed = mail.value.trim(), word = pw.value, fan = !isMail(typed), low = typed.toLowerCase(), addr = fan ? low + FAN : typed;
     if (fan && !okName(low)) return say(st, 'Usernames are 3 to 20 letters, numbers or underscores, with no spaces.');
     if (fan && mode.up && RESERVED.includes(low)) return say(st, 'That username is taken. Try another.');
     if (mode.up && word.length < 10) return say(st, MSG['auth/weak-password']);
-    busy(true);
+    busy(true); const lists = waitForLists(); let text = '';
     try {
       await ready;
       if (mode.up) { const c = await A.createUserWithEmailAndPassword(auth, addr, word);
-        if (fan) say($('#me-status'), 'Account created. Keep your password somewhere safe: without an email, we cannot reset it.', true);
-        else { await A.sendEmailVerification(c.user); say($('#me-status'), 'Account created. Open the link we emailed you to confirm your address.', true); } }
+        if (fan) text = 'Account created. Keep your password somewhere safe: without an email, we cannot reset it.';
+        else { text = 'Account created. Open the link we emailed you to confirm your address.'; await A.sendEmailVerification(c.user).catch(() => { text = ''; }); } }
       else await A.signInWithEmailAndPassword(auth, addr, word);
-      S.set('who', keep.checked ? typed : ''); pw.value = ''; pw.type = 'password'; st.textContent = '';
-    } catch (x) { say(st, fan && x.code === 'auth/email-already-in-use' ? 'That username is taken. Try another.' : why(x)); }
+      S.set('who', keep.checked ? typed : ''); pw.value = ''; pw.type = 'password'; st.textContent = ''; return await goHome(lists, text);
+    } catch (x) { going = false; say(st, fan && x.code === 'auth/email-already-in-use' ? 'That username is taken. Try another.' : why(x)); }
     busy(false);
   };
-  $('#google').onclick = async () => { st.textContent = ''; try { const g = new A.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await A.signInWithPopup(auth, g); } catch (x) { if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') say(st, why(x)); } };
+  $('#google').onclick = async () => { st.textContent = ''; const lists = waitForLists(); try { const g = new A.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await A.signInWithPopup(auth, g); busy(true); await goHome(lists); } catch (x) { going = false; if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') say(st, why(x)); } };
   $('#forgot').onclick = async () => {
     const m = mail.value.trim(); if (!isMail(m)) return say(st, 'Type the email address of your account first. Accounts with only a username cannot be reset.');
     try { await A.sendPasswordResetEmail(auth, m); } catch (x) { if (x.code === 'auth/invalid-email' || x.code === 'auth/too-many-requests') return say(st, why(x)); }
@@ -118,7 +126,7 @@ async function start() {
   A.onAuthStateChanged(auth, async u => {
     if (!u) window.Store.set('numbers', null);   // signing out also removes the dashboard's copy of the numbers
 
-    $('#guest').hidden = !!u; $('#member').hidden = !u; ref = null; if (!u) return;
+    $('#guest').hidden = !!u && !going; $('#member').hidden = !u || going; ref = null; if (!u) return;
     const nice = u.displayName || u.email.replace(FAN, ''), google = u.providerData.some(p => p.providerId === 'google.com'); $('#who').textContent = nice; $('#avatar').textContent = [...nice][0].toUpperCase(); $('#me-how').textContent = T(google ? 'Signed in with Google' : u.email.endsWith(FAN) ? 'Signed in with your username' : 'Signed in with your email'); $('#verify').hidden = google || u.emailVerified || u.email.endsWith(FAN); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
     try {
       ref = F.doc(db, 'users', u.uid);
@@ -127,5 +135,6 @@ async function start() {
       window.Store.set('saved', [...new Set([...far.saved, ...mine.saved])]); window.Store.set('rows', rows);
       await F.setDoc(ref, read()); list($('#saved')); dispatchEvent(new Event('crochetto:synced'));
     } catch { say($('#me-status'), 'You are signed in, but your saved patterns could not be loaded. Reload to try again.'); }
+    arrived();
   });
 }

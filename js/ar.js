@@ -28,6 +28,7 @@ window.AR = {
 "The sign-in service did not load. Check your internet, then reload the page.": "لم تُحمَّل خدمة تسجيل الدخول. تحققوا من الإنترنت ثم أعيدوا تحميل الصفحة.",
 "Nothing saved yet. Press the heart on a pattern to keep it here.": "لا شيء محفوظ بعد. اضغطوا القلب على أي باترون للاحتفاظ به هنا.",
 "1 pattern": "باترون واحد",
+"Welcome, {name}!": "أهلًا، {name}!",
 "Sign in to Crochetto": "سجّلوا الدخول إلى Crochetto",
 "One moment...": "لحظة من فضلكم...",
 "Too short": "قصيرة جدًا",

@@ -14,6 +14,12 @@
   // the menu row scrolls sideways on tablets: keep the current page in view
   const here = $('.top nav [aria-current]'), bar = here && here.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = here.offsetLeft - bar.offsetLeft - 40;
 
+  // a short hello on the page people land on after signing in
+  try {
+    const h = JSON.parse(sessionStorage.getItem('crochetto:hello')); sessionStorage.removeItem('crochetto:hello');
+    if (h && h.name) { const p = document.createElement('p'); p.className = 'notice'; p.setAttribute('role', 'status'); p.textContent = T('Welcome, {name}!', { name: h.name }) + (h.text ? ' ' + T(h.text) : ''); $('.top').after(p); }
+  } catch { /* private window */ }
+
   // cards that turn over
   $$('.flip').forEach(f => {
     const front = $('.front', f), back = $('.back', f), close = $('.close', f);

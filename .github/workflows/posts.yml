@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4, locked to one exact version
       - run: python3 tools/fetch_posts.py && python3 tools/build.py
       - run: python3 tools/ping.py
         continue-on-error: true   # only a notice to search engines, never a reason to stop

@@ -77,8 +77,9 @@
       const x = hero.getContext('2d'); x.fillStyle = '#5c131b'; x.fillRect(0, 0, hero.width, hero.height);
       const grid = [];
       for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) { const v = rows[r - oy] && rows[r - oy][c - ox]; l.push(v == null || v < 0 ? (r % 8 < 4 ? 12 : 13) : v); } grid.push(l); }
-      let r = R - 1;
-      const step = () => { for (let k = 0; k < 2 && r >= 0; k++, r--) Fabric.drawRow(x, grid[r], r, pal, s, 0, 0); if (r >= 0) timer = requestAnimationFrame(step); };
+      let r = R - 1, last = performance.now();
+      // a short slice of work per frame keeps scrolling smooth; a slow screen gets bigger slices, so it never drags on
+      const step = () => { const t0 = performance.now(), room = Math.min(120, Math.max(8, (t0 - last) * .6)); last = t0; do Fabric.drawRow(x, grid[r], r--, pal, s, 0, 0); while (r >= 0 && performance.now() - t0 < room); if (r >= 0) timer = requestAnimationFrame(step); else hero.dataset.done = 1; };
       if (animate) step(); else while (r >= 0) Fabric.drawRow(x, grid[r], r--, pal, s, 0, 0);
     };
     work(!matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -137,4 +138,10 @@
     if (!strict && pages < 2) return;
     blocked().then(b => { if (b && (strict || Date.now() - store.get('adnote', 0) > week)) dlg.showModal(); });
   });
+
+  // the next page is fetched as soon as someone points at its link, so it opens almost at once
+  const asked = new Set([location.href.split('#')[0]]); let wait;
+  const ahead = a => { const u = a.href.split('#')[0]; if (net.saveData || /2g/.test(net.effectiveType || '') || asked.has(u) || a.origin !== location.origin || !/(\.html|\/)$/.test(a.pathname) || /(admin|account)\.html$/.test(a.pathname)) return; asked.add(u); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); };
+  document.addEventListener('pointerover', e => { clearTimeout(wait); const a = e.target.closest && e.target.closest('a[href]'); if (a) wait = setTimeout(ahead, 70, a); }, { passive: true });
+  document.addEventListener('touchstart', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) ahead(a); }, { passive: true });
 })();

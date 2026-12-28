@@ -33,7 +33,13 @@ S = json.loads((ROOT / 'tools/stitches.json').read_text())
 if ADSENSE:  # Google does not publish a fixed list of ad hosts, so ads need a wider policy
     CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' https: data:; connect-src 'self' https:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
 else:
-    CSP = "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    # sign-in pages may also talk to Google's sign-in service. Every other page may not.
+    CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+SIGNIN = ('account.html', 'admin.html')
+def csp(path): return CSP if ADSENSE or path not in SIGNIN else CSP.replace("script-src 'self'", "script-src 'self' https://apis.google.com").replace("connect-src 'self'", "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com").replace('frame-src', 'frame-src https://crochetto-71c80.firebaseapp.com')
+def hints(path, r):   # what a page needs anyway, asked for early and all at once
+    fb = ''.join(f'<link rel="modulepreload" href="{r}js/firebase/firebase-{x}.js">' for x in ('app', 'auth', 'firestore-lite')) if path in SIGNIN else ''
+    return '<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>' + fb + (f'<link rel="modulepreload" href="{r}js/insights.js?v={VER}"><link rel="modulepreload" href="{r}js/posts.js"><link rel="modulepreload" href="{r}js/world.js">' if path == 'admin.html' else '')
 NAV = [('patterns.html', 'Patterns'), ('start.html', 'Learn'), ('picture-to-stitches.html', 'Picture to stitches'), ('news.html', 'Videos'), ('shop.html', 'Shop'), ('about.html', 'About us')]
 TABS = [('index.html', 'home', 'Home'), ('patterns.html', 'yarn', 'Patterns'), ('start.html', 'learn', 'Learn'), ('news.html', 'play', 'Videos'), ('shop.html', 'bag', 'Shop')]   # always in view on phones
 urls = []
@@ -65,9 +71,9 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
     if index: urls.append(url)
     graph = json.dumps({'@context': 'https://schema.org', '@graph': [ORG, *ld]}, ensure_ascii=False).replace('<', '\\u003c') if index else ''
     head = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE}" crossorigin="anonymous"></script>' if ADSENSE and ads else ''
-    foot = ''.join(f'<script src="{r}js/{s}"></script>' if s not in MOD else f'<script type="module" src="{r}js/{s}"></script>' for s in ('config.js', 'site.js', *scripts))
-    foot = foot.replace(f'<script type="module"', f'<script src="{r}js/main.js"></script><script type="module"', 1) if set(scripts) & set(MOD) else foot + f'<script src="{r}js/main.js"></script>'
-    if 'studio.js' in scripts: foot = foot.replace(f'<script src="{r}js/studio.js"></script>', '') + f'<script src="{r}js/studio.js"></script>'
+    foot = ''.join(f'<script defer src="{r}js/{s}"></script>' if s not in MOD else f'<script type="module" src="{r}js/{s}"></script>' for s in ('config.js', 'site.js', *scripts))
+    foot = foot.replace(f'<script type="module"', f'<script defer src="{r}js/main.js"></script><script type="module"', 1) if set(scripts) & set(MOD) else foot + f'<script defer src="{r}js/main.js"></script>'
+    if 'studio.js' in scripts: foot = foot.replace(f'<script defer src="{r}js/studio.js"></script>', '') + f'<script defer src="{r}js/studio.js"></script>'
     other = 'ar/' + (path if twin(path) else 'news.html' if path.startswith('posts/') else 'index.html')
     switch = f'<div class="lang" role="group" aria-label="Language"><span lang="en" aria-current="true">English</span><a lang="ar" hreflang="ar" href="{r}{other}">العربية</a></div>'
     tail = '' if path == 'index.html' else path
@@ -77,7 +83,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <html lang="en" data-root="{r}" data-page="{path[:-5] if path.startswith(('videos/', 'patterns/')) else ''}"{f' data-post="{post["id"]}" data-rev="{post["rev"]}"' if post else ''}>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta http-equiv="Content-Security-Policy" content="{csp(path)}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
@@ -88,7 +94,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#8e1f2b">
 <link rel="icon" type="image/png" sizes="192x192" href="{r}img/favicon.png"><link rel="apple-touch-icon" href="{r}img/icon-180.png">
-<link rel="preload" href="{r}fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{r}fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>@@HINTS@@
 <link rel="stylesheet" href="{r}css/site.css"><link rel="stylesheet" href="{r}css/brand.css">
 {head}{'<script type="application/ld+json">'+graph+'</script>' if graph else ''}<link rel="alternate" type="application/rss+xml" title="Crochetto" href="{r}feed.xml">
 </head>
@@ -111,6 +117,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 </html>
 '''
     doc = re.sub(r'(src|href)="([^":]*(?:js|css)/[\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={VER}"', doc)
+    doc = doc.replace('@@HINTS@@', hints(path, r))
     doc = re.sub(r'<img src="((?:\.\./)*img/([\w-]+))\.webp"[^>]*>', lambda m: f'<picture><source type="image/avif" srcset="{m[1]}.avif">{m[0]}</picture>' if (ROOT / f'img/{m[2]}.avif').exists() and m[2] != 'logo' else m[0], doc)
     made[path] = hashlib.sha1((title + desc + re.sub(r'</?(?:picture|source)[^>]*>', '', body)).encode()).hexdigest()[:12]   # the words and pictures only, so a new menu or style does not look like new content
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
@@ -280,7 +287,7 @@ for p in POSTS: x = BYKEY.get('post-' + p['slug']) or {}; INSIGHT['/post/' + p['
 (ROOT / 'js/patterns.js').write_text('window.PATTERNS = ' + json.dumps({k: p['name'] for k, p in P.items()}) + ';\nwindow.PAGES = ' + json.dumps({**{f"videos/{v['slug']}": v['name'] for v in VIDEOS}, **{f'patterns/{k}': p['name'] for k, p in P.items()}}) + ';\nwindow.SAVED = ' + json.dumps({x['key']: [x['name'], x['href'], x['img']] for x in LIB}, ensure_ascii=False) + ';\nwindow.COLLECTION_NAMES = ' + json.dumps({k: c[0] for k, c in COLLECTIONS.items()}) + ';\nwindow.INSIGHT = ' + json.dumps(INSIGHT, ensure_ascii=False) + ';\n')
 G_LOGO = '''<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>'''   # Google's own logo, as its rules for this button ask
 page('account.html', 'Sign in or create an account | Crochetto', 'Create a free Crochetto account to save patterns and keep your place in every row.', f"""
-<section class="page auth-page"><div class="wrap"><div class="auth"><div class="auth-side"><img src="{{r}}img/kitty.webp" alt="" width="360" height="360"><h1>Your crochet basket</h1><ul><li>{ic('heart')}Save the patterns you love</li><li>{ic('list')}Keep your place in every row</li><li>{ic('user')}Use it on your phone and laptop</li></ul></div>
+<section class="page auth-page"><div class="wrap"><div class="auth"><div class="auth-side"><img src="{{r}}img/kitty-s.webp" alt="" width="400" height="400"><h1>Your crochet basket</h1><ul><li>{ic('heart')}Save the patterns you love</li><li>{ic('list')}Keep your place in every row</li><li>{ic('user')}Use it on your phone and laptop</li></ul></div>
 <div class="auth-main"><div id="guest" data-live><p class="note" data-soon hidden>Accounts open soon. You can already save patterns, and they stay on this device.</p>
 <div class="auth-tabs" role="group" aria-label="Sign in or create an account"><button type="button" data-mode="in" aria-pressed="true">Sign in</button><button type="button" id="join" data-mode="up" aria-pressed="false">Create account</button></div><h2 id="auth-title">Sign in to Crochetto</h2>
 <div data-google hidden><button class="g-btn" type="button" id="google">@G@<span>Continue with Google</span></button><p class="g-terms">By continuing with Google you confirm that you are 13 or older and agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy page</a>.</p><p class="or"><span>or</span></p></div>
@@ -357,8 +364,8 @@ def make_ar(path, doc, index):
     pdf = re.search(r'href="(?:\.\./)*downloads/([\w.-]+\.pdf)"', doc)
     doc = re.sub(r'<div class="lang".*?</div>', lambda m: f'<div class="lang" role="group" aria-label="اللغة"><a lang="en" hreflang="en" href="@@{r}{path}">English</a><span lang="ar" aria-current="true">العربية</span></div>', doc, flags=re.S)
     doc = re.sub(r'\b(href|src|srcset)="(?!https?:|#|data:|mailto:|//|@@)([^"]*)"', link, doc).replace('"@@', '"../')
-    doc = doc.replace('<html lang="en" data-root="' + r + '"', f'<html lang="ar" dir="rtl" data-here="{r}" data-root="../{r}"').replace('fonts/caprasimo.woff2" as', 'fonts/lalezar.woff2" as')
-    doc = re.sub(r'(<script src="[^"]*js/)(site\.js)', r'\1ar.js?v=' + VER + r'"></script>\1\2', doc, count=1)
+    doc = doc.replace('<html lang="en" data-root="' + r + '"', f'<html lang="ar" dir="rtl" data-here="{r}" data-root="../{r}"').replace('fonts/caprasimo.woff2" as', 'fonts/lalezar.woff2" as').replace('fonts/hanken.woff2" as', 'fonts/readex.woff2" as')
+    doc = re.sub(r'(<script defer src="[^"]*js/)(site\.js)', r'\1ar.js?v=' + VER + r'"></script>\1\2', doc, count=1)
     if pdf and (ROOT / 'downloads/ar' / pdf[1]).exists(): doc = re.sub(r'\b\d+ KB\b', f"{round((ROOT / 'downloads/ar' / pdf[1]).stat().st_size / 1024)} كيلوبايت", doc)
     tr = lambda m: m[1] + quote(re.sub(r'</?\d+>', '', arabic.look(unquote(m[2]), path) or unquote(m[2])), safe='')
     doc = re.sub(r'((?:description|text)=)([^&"]+?)(?=%20https%3A|")', tr, doc)

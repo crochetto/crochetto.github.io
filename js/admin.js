@@ -1,6 +1,5 @@
 /* The dashboard. Hiding this page is not what protects it: firestore.rules only let the owner's account write or read private data. */
 import { V, el, ytId, cover, full, write, read } from './posts.js';
-import { insights } from './insights.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], cfg = window.CROCHETTO.firebase, FAN = '@fans.crochetto.invalid';
 const say = (t, ok) => { const s = $('#ad-status'); s.textContent = t; s.className = 'status ' + (ok ? 'ok' : 'bad'); if (t) s.scrollIntoView({ block: 'nearest' }); };
 const show = id => ['setup', 'gate', 'denied', 'desk'].forEach(x => { $('#' + x).hidden = x !== id; });
@@ -18,10 +17,13 @@ const shrink = f => new Promise((yes, no) => {
 });
 
 async function run() {
-  const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+  const [{ insights }, { initializeApp }, A, F] = await Promise.all([import('./insights.js' + new URL(import.meta.url).search), import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);
   const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app), C = n => F.collection(db, n), D = (c, i) => F.doc(db, c, i);
   const BUILT = window.PAGES, name = { '/': 'Home page', '/patterns.html': 'Patterns list', '/stitches.html': 'Stitches', '/picture-to-stitches.html': 'Picture to stitches', '/news.html': 'Posts and videos', '/about.html': 'About us', '/contact.html': 'Contact us', '/account.html': 'Join or sign in', '/privacy.html': 'Privacy', '/terms.html': 'Terms' };
-  let site = {}, posts = [], kind = 'post', pic = '', edit = null, figs = [], dirty = false, media = null;
+  let site = {}, posts = [], kind = 'post', pic = '', edit = null, figs = [], dirty = false, media = null, siteReady = false, loaded = false;
+  // a small copy of the numbers (never messages, emails or drafts) stays on this device, only while "Keep me signed in" is on. Signing out deletes it.
+  const forget = () => window.Store.set('numbers', null), snap = window.Store.get('keep', true) ? window.Store.get('numbers', null) : null, desk = $('#desk'); if (!snap) forget();
+  const brief = snap ? snap.posts.map(p => ({ ...p, at: { toMillis: () => p.ms } })) : [];
 
   // signing in
   $('#enter').onclick = () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(e => { if (!/closed-by-user|cancelled/.test(e.code)) $('#gate-status').textContent = 'Sign-in did not work. Allow pop-ups for Crochetto and try again.'; });
@@ -34,14 +36,19 @@ async function run() {
   };
   $$('.leave').forEach(b => { b.onclick = () => A.signOut(auth); });
   A.onAuthStateChanged(auth, async u => {
-    if (!u) return show('gate');
-    let ok = false; try { ok = (await F.getDoc(D('admins', u.uid))).exists(); } catch { /* not the owner */ }
-    if (!ok) { $('#uid').textContent = u.uid; return show('denied'); }
+    if (!u) { forget(); return show('gate'); }
+    // everything is asked for at once. The database itself refuses the private lists to anyone but the owner.
+    const own = F.getDoc(D('admins', u.uid)), set = F.getDoc(D('site', 'settings')), nums = I.grab(), list = loadPosts(); set.catch(() => {}); nums.catch(() => {});
+    let ok = false; try { ok = (await own).exists(); } catch { /* not the owner */ }
+    if (!ok) { forget(); $('#uid').textContent = u.uid; return show('denied'); }
     window.Store.set('owner', 1); show('desk'); fresh();
-    try { const s = await F.getDoc(D('site', 'settings')); site = s.exists() ? s.data() : {}; } catch { say('The settings did not load. Reload the page to try again.'); }
+    try { const s = await set; site = s.exists() ? s.data() : {}; siteReady = true; } catch { say('The settings did not load. Reload the page to try again.'); }
     const kept = window.Store.get('writing', null); $('#rescue').hidden = !kept; if (kept) $('#rescue-yes').onclick = () => { $('#rescue').hidden = true; fill(kept.d, kept.edit); };
     $('#rescue-no').onclick = () => { $('#rescue').hidden = true; window.Store.set('writing', null); };
-    settings(); mail(); await loadPosts(); await stats(); items();
+    settings(); mail(); desk.inert = false;
+    await Promise.all([I.load(nums), list.then(() => { I.draw(); items(); })]); items();
+    const c = I.fresh() && loaded && window.Store.get('keep', true) && { uid: u.uid, t: Date.now(), from: site.statsFrom || '', S: I.copy(), posts: posts.map(p => ({ id: p.id, where: p.where, title: p.where === 'posts' ? p.title : '', ms: p.at.toMillis() })) };
+    if (c && auth.currentUser && JSON.stringify(c).length < 1.5e6) window.Store.set('numbers', c); else forget();
   });
 
   // sections
@@ -51,7 +58,7 @@ async function run() {
   addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
   function leaveOk(b) { if (b.dataset.sure) { delete b.dataset.sure; return true; } b.dataset.sure = 1; say('You have unsaved writing. Press again to leave it.'); setTimeout(() => delete b.dataset.sure, 5000); return false; }
   function twice(btn, label, act) { const was = btn.textContent; let armed = false; btn.onclick = async () => { if (!armed) { armed = true; btn.textContent = label; setTimeout(() => { armed = false; btn.textContent = was; }, 5000); return; } try { await act(); } catch { say('That did not work. Check your internet and try again.'); } }; }
-  const saveSite = async o => { site = { ...site, ...o }; await F.setDoc(D('site', 'settings'), site); try { sessionStorage.removeItem('crochetto:site'); } catch { /* private window */ } };
+  const saveSite = async o => { if (!siteReady) throw new Error('settings not loaded'); site = { ...site, ...o }; await F.setDoc(D('site', 'settings'), site); try { sessionStorage.removeItem('crochetto:site'); } catch { /* private window */ } };
   const without = (l, x) => (l || []).filter(v => v !== x), withIt = (l, x) => [...without(l, x), x];
 
   // ---------- shop: the products are one list in site/shop, which everyone can read and only the owner can change ----------
@@ -105,10 +112,11 @@ async function run() {
   };
 
   // ---------- visitors: the numbers and charts live in insights.js ----------
-  const I = insights({ F, db, C, D, el, say, BUILT, posts: () => posts, site: () => site, saveSite: o => saveSite(o), save }), stats = I.load, sum = I.sum, rank = I.rank;
+  const I = insights({ F, db, C, D, el, say, BUILT, posts: () => loaded ? posts : brief, known: () => loaded || !!snap, site: () => siteReady ? site : { statsFrom: snap ? snap.from : '' }, saveSite: o => saveSite(o), save }), sum = I.sum, rank = I.rank;
+  if (snap) try { show('desk'); desk.inert = true; I.restore(snap); } catch { forget(); show('setup'); }   // look, but no buttons until the owner is confirmed
 
   // ---------- posts and pages ----------
-  async function loadPosts() { const got = []; try { for (const w of ['drafts', 'posts']) (await F.getDocs(F.query(C(w), F.orderBy('at', 'desc'), F.limit(300)))).forEach(s => got.push({ id: s.id, where: w, ...s.data() })); posts = got; } catch { say('Your posts did not load. Reload the page to try again.'); } }
+  async function loadPosts() { const got = [], W = ['drafts', 'posts']; try { (await Promise.all(W.map(w => F.getDocs(F.query(C(w), F.orderBy('at', 'desc'), F.limit(300)))))).forEach((l, i) => l.forEach(s => got.push({ id: s.id, where: W[i], ...s.data() }))); posts = got; loaded = true; } catch { say('Your posts did not load. Reload the page to try again.'); } }
   const DEF = { title: '', text: '', video: '', cover: '' }, clean = p => { const o = { title: p.title, text: p.text, video: p.video, cover: p.cover, at: p.at }; for (const k of ['tag', 'sum', 'pin', 'kw']) if (p[k]) o[k] = p[k]; return o; };
   const move = async (p, to, at) => { const b = F.writeBatch(db); b.set(D(to, p.id), { ...clean(p), at: at || p.at }); b.delete(D(p.where, p.id)); await b.commit(); await loadPosts(); items(); };
   function items() {
@@ -216,7 +224,7 @@ async function run() {
   function settings() { $('#bar-on').checked = !!site.barOn; $('#bar-text').value = site.barText || ''; $('#bar-link').value = site.barLink || ''; $('#ad-mode').value = site.adblock || window.CROCHETTO.adblock; $('#contact-on').checked = !site.contactOff; }
   $('#site-form').onsubmit = async e => { e.preventDefault(); const link = $('#bar-link').value.trim(); if (link && !/^https:\/\//.test(link)) return say('The link must start with https://'); if ($('#bar-on').checked && !$('#bar-text').value.trim()) return say('Write the message first, or switch it off.'); try { await saveSite({ barOn: $('#bar-on').checked, barText: $('#bar-text').value.trim(), barLink: link, adblock: $('#ad-mode').value, contactOff: !$('#contact-on').checked }); say('Settings saved.', true); } catch { say('The settings were not saved. Try again.'); } };
   async function fans() {
-    try { const n = (await F.getCountFromServer(C('users'))).data().count, s = await F.getDocs(F.query(C('users'), F.limit(500))), m = {}; s.forEach(d => (d.data().saved || []).forEach(k => { m[k] = (m[k] || 0) + 1; })); $('#fans').textContent = num(n) + (n === 1 ? ' account, counting yours.' : ' accounts, counting yours.') + (Object.keys(m).length ? ' Most saved patterns:' : ''); $('#fan-saves').replaceChildren(); if (Object.keys(m).length) rank('#fan-saves', m, k => (window.SAVED[k] || [])[0] || window.PATTERNS[k] || k, ''); } catch { $('#fans').textContent = 'The number of accounts did not load.'; }
+    try { const n = (await F.getCount(C('users'))).data().count, s = await F.getDocs(F.query(C('users'), F.limit(500))), m = {}; s.forEach(d => (d.data().saved || []).forEach(k => { m[k] = (m[k] || 0) + 1; })); $('#fans').textContent = num(n) + (n === 1 ? ' account, counting yours.' : ' accounts, counting yours.') + (Object.keys(m).length ? ' Most saved patterns:' : ''); $('#fan-saves').replaceChildren(); if (Object.keys(m).length) rank('#fan-saves', m, k => (window.SAVED[k] || [])[0] || window.PATTERNS[k] || k, ''); } catch { $('#fans').textContent = 'The number of accounts did not load.'; }
   }
   $('#backup').onclick = async () => { say('Collecting everything...', true); try { const o = { made: new Date().toISOString() }; for (const c of ['posts', 'drafts', 'pages', 'media', 'messages', 'stats', 'site']) { o[c] = {}; (await F.getDocs(C(c))).forEach(d => { o[c][d.id] = JSON.parse(JSON.stringify(d.data(), (k, v) => v && v.toDate ? v.toDate().toISOString() : v)); }); } save('crochetto-backup-' + dayOf(new Date()) + '.json', JSON.stringify(o, null, 1), 'application/json'); say('Backup downloaded.', true); } catch { say('The backup did not finish. Try again.'); } };
 }

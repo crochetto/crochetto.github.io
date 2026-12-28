@@ -116,6 +116,8 @@ async function start() {
   const read = () => ({ saved: window.Store.get('saved', []).slice(0, 200), rows: window.Store.get('rows', {}) });
   addEventListener('crochetto:changed', () => { if (ref) F.setDoc(ref, read()); });
   A.onAuthStateChanged(auth, async u => {
+    if (!u) window.Store.set('numbers', null);   // signing out also removes the dashboard's copy of the numbers
+
     $('#guest').hidden = !!u; $('#member').hidden = !u; ref = null; if (!u) return;
     const nice = u.displayName || u.email.replace(FAN, ''), google = u.providerData.some(p => p.providerId === 'google.com'); $('#who').textContent = nice; $('#avatar').textContent = [...nice][0].toUpperCase(); $('#me-how').textContent = T(google ? 'Signed in with Google' : u.email.endsWith(FAN) ? 'Signed in with your username' : 'Signed in with your email'); $('#verify').hidden = google || u.emailVerified || u.email.endsWith(FAN); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
     try {

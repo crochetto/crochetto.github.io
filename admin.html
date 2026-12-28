@@ -2,7 +2,7 @@
 <html lang="en" data-root="" data-page="">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://crochetto-71c80.firebaseapp.com https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard | Crochetto</title>
@@ -13,8 +13,8 @@
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
 <meta name="theme-color" content="#0f1013">
 <link rel="icon" type="image/png" sizes="192x192" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=15a3220d"><link rel="stylesheet" href="css/admin.css?v=15a3220d">
+<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="modulepreload" href="js/firebase/firebase-app.js"><link rel="modulepreload" href="js/firebase/firebase-auth.js"><link rel="modulepreload" href="js/firebase/firebase-firestore-lite.js"><link rel="modulepreload" href="js/insights.js?v=ee4c6567"><link rel="modulepreload" href="js/posts.js"><link rel="modulepreload" href="js/world.js">
+<link rel="stylesheet" href="css/site.css?v=ee4c6567"><link rel="stylesheet" href="css/admin.css?v=ee4c6567">
 <link rel="alternate" type="application/rss+xml" title="Crochetto" href="feed.xml">
 </head>
 <body class="adm">
@@ -28,7 +28,7 @@
 <nav class="side" aria-label="Dashboard"><a class="studio" href="index.html" target="_blank"><img src="img/logo.webp" alt="" width="36" height="36">Crochetto Studio</a><button type="button" data-tab="stats" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#chart"/></svg>Overview</button><button type="button" data-tab="items" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#list"/></svg>Posts and pages</button><button type="button" data-tab="write" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#pen"/></svg>Write</button><button type="button" data-tab="media" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#image"/></svg>Pictures</button><button type="button" data-tab="shop" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#bag"/></svg>Shop</button><button type="button" data-tab="mail" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#mail"/></svg>Messages<span id="mail-n"></span></button><button type="button" data-tab="site" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#gear"/></svg>Settings</button><a class="out end" href="index.html" target="_blank"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#home"/></svg>Open the website</a><button type="button" class="leave"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#exit"/></svg>Sign out</button></nav>
 <div class="work"><p class="status" id="ad-status" role="status"></p>
 
-<div id="t-stats"><section class="hello"><div class="hello-kitty"><img src="img/kitty.webp" alt="" width="150" height="150"></div><div class="hello-text"><h1 id="hello">Hello</h1><ul id="story"><li>Reading your numbers...</li></ul></div><div class="goal"><svg id="ring" viewBox="0 0 140 140" role="img" aria-label="Progress to your next visitor goal"></svg><p id="goal-text"></p></div></section>
+<div id="t-stats"><section class="hello"><div class="hello-kitty"><img src="img/kitty-s.webp" alt="" width="150" height="150"></div><div class="hello-text"><h1 id="hello">Hello</h1><ul id="story"><li>Reading your numbers...</li></ul></div><div class="goal"><svg id="ring" viewBox="0 0 140 140" role="img" aria-label="Progress to your next visitor goal"></svg><p id="goal-text"></p></div></section>
 <div class="dash-head"><div><h2 class="big-h">Overview</h2><p id="asof">Loading the numbers...</p></div><div class="row"><div class="filters" role="group" aria-label="Time range"><button type="button" data-range="7" aria-pressed="false">7 days</button><button type="button" data-range="28" aria-pressed="true">28 days</button><button type="button" data-range="90" aria-pressed="false">90 days</button><button type="button" data-range="180" aria-pressed="false">180 days</button></div><button type="button" class="btn line" id="again">Refresh</button><button type="button" class="btn line" id="csv">Download</button></div></div>
 <div class="kpis" id="kpis"></div>
 <div class="panel"><div class="panel-head"><h2>Day by day</h2><div class="filters" role="group" aria-label="Show"><button type="button" data-metric="visitors" aria-pressed="true">Visitors</button><button type="button" data-metric="views" aria-pressed="false">Views</button><button type="button" data-metric="pdf" aria-pressed="false">PDFs</button><button type="button" data-metric="youtube" aria-pressed="false">YouTube</button></div></div><p class="key"><span><i></i>This period, today is still open</span><span id="key-was"><i></i>The period before</span></p><svg id="days" role="img" aria-label="Numbers for each day. The same numbers are in the table below."></svg><details><summary>Show as a table</summary><div class="scroll"><table id="day-table"></table></div></details></div>
@@ -84,6 +84,6 @@
 <div id="tip" hidden></div></div></section>
 </main>
 
-<script src="js/config.js?v=15a3220d"></script><script src="js/site.js?v=15a3220d"></script><script src="js/patterns.js?v=15a3220d"></script><script src="js/main.js?v=15a3220d"></script><script type="module" src="js/admin.js?v=15a3220d"></script>
+<script defer src="js/config.js?v=ee4c6567"></script><script defer src="js/site.js?v=ee4c6567"></script><script defer src="js/patterns.js?v=ee4c6567"></script><script defer src="js/main.js?v=ee4c6567"></script><script type="module" src="js/admin.js?v=ee4c6567"></script>
 </body>
 </html>

@@ -11,10 +11,8 @@
 
   if (cfg.google) $$('[data-google]').forEach(n => { n.hidden = false; });
 
-  // menu
-  const menu = $('.menu'), nav = $('.top nav');
-  menu.addEventListener('click', () => { const o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { menu.click(); menu.focus(); } });
+  // the menu row scrolls sideways on tablets: keep the current page in view
+  const here = $('.top nav [aria-current]'), bar = here && here.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = here.offsetLeft - bar.offsetLeft - 40;
 
   // cards that turn over
   $$('.flip').forEach(f => {
@@ -37,12 +35,14 @@
 
   // saved patterns
   const changed = () => dispatchEvent(new CustomEvent('crochetto:changed'));
-  const paintSave = () => { const s = store.get('saved', []); $$('[data-save]').forEach(b => { const on = s.includes(b.dataset.save); b.textContent = T(on ? 'Saved' : 'Save pattern'); b.setAttribute('aria-pressed', on); }); };
-  $$('[data-save]').forEach(b => b.addEventListener('click', () => {
+  const paintSave = () => { const s = store.get('saved', []); $$('[data-save]').forEach(b => { const on = s.includes(b.dataset.save), t = T(on ? 'Saved' : 'Save pattern'); if (b.classList.contains('keep')) { b.setAttribute('aria-label', t + ': ' + b.dataset.name); b.title = t; } else b.textContent = t; b.setAttribute('aria-pressed', on); }); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-save]'); if (!b) return;
     let s = store.get('saved', []); const id = b.dataset.save;
     s = s.includes(id) ? s.filter(x => x !== id) : [...s, id];
     store.set('saved', s); paintSave(); changed();
-  }));
+  });
+  new MutationObserver(m => { if (m.some(x => [...x.addedNodes].some(n => n.querySelector && n.querySelector('.keep')))) paintSave(); }).observe(document.querySelector('main'), { childList: true, subtree: true });
   paintSave(); addEventListener('crochetto:synced', () => { paintSave(); paintRows(); });
 
   // tick off rows
@@ -64,17 +64,17 @@
   // the hero crochets itself, bottom row first
   const hero = $('#hero-fabric');
   if (hero) {
-    const rows = Fabric.decode(Mascot.rows), pal = [...Mascot.palette, '#8e1f2b', '#831b27'], n = rows.length;
+    const rows = Fabric.decode(Mascot.rows), pal = [...Mascot.palette, '#5b2a86', '#54267d'], n = rows.length;
     let timer, width = 0;
     const work = animate => {
       cancelAnimationFrame(timer);
       const box = hero.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), phone = box.width <= 860;
       width = box.width; hero.width = box.width * dpr; hero.height = box.height * dpr;
-      const s = Math.max(3, Math.round((phone ? Math.min(340, box.width - 30) : Math.min(box.height - 50, box.width * .43)) / n * dpr));
+      const s = Math.max(3, Math.round((phone ? Math.min(230, box.width * .58) : Math.min(box.height - 50, box.width * .43)) / n * dpr));
       const C = Math.ceil(hero.width / s) + 1, R = Math.ceil(hero.height / s) + 1;
       const content = Math.min(1200, box.width - 40), right = (box.width + content) / 2 * dpr, rtl = document.documentElement.dir === 'rtl', left = (box.width - content) / 2 * dpr;
       const ox = phone ? Math.round((C - n) / 2) : Math.round(rtl ? left / s : right / s - n), oy = phone ? Math.round(24 * dpr / s) : Math.round((R - n) / 2);
-      const x = hero.getContext('2d'); x.fillStyle = '#5c131b'; x.fillRect(0, 0, hero.width, hero.height);
+      const x = hero.getContext('2d'); x.fillStyle = '#3b1a5c'; x.fillRect(0, 0, hero.width, hero.height);
       const grid = [];
       for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) { const v = rows[r - oy] && rows[r - oy][c - ox]; l.push(v == null || v < 0 ? (r % 8 < 4 ? 12 : 13) : v); } grid.push(l); }
       let r = R - 1;
@@ -120,7 +120,7 @@
   const dlg = $('#adnote');
   async function blocked() {
     const bait = document.createElement('div'); bait.className = 'adsbox ad-banner pub_300x250 text-ad';
-    bait.style.cssText = 'position:absolute;left:-999px;width:10px;height:10px'; bait.textContent = '\u00a0'; document.body.append(bait);
+    bait.style.cssText = 'position:absolute;left:0;top:-99px;width:10px;height:10px'; bait.textContent = '\u00a0'; document.body.append(bait);
     await new Promise(r => setTimeout(r, 250));
     const hid = !bait.offsetHeight || getComputedStyle(bait).display === 'none'; bait.remove();
     if (hid) return true;

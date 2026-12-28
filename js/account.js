@@ -30,11 +30,12 @@ if (!cfg) {
 } else start().catch(() => document.querySelectorAll('.status').forEach(s => say(s, 'The sign-in service did not load. Check your internet, then reload the page.')));
 
 function list(el) {
-  const ids = window.Store.get('saved', []), all = window.PATTERNS; el.replaceChildren();
-  if (!ids.length) { const li = document.createElement('li'); li.textContent = T('Nothing saved yet. Turn over a pattern card and press Save pattern.'); el.append(li); }
-  ids.filter(i => all[i]).forEach(i => { const li = document.createElement('li'), a = document.createElement('a'); a.href = 'patterns/' + i + '.html'; a.textContent = T(all[i]); li.append(a); el.append(li); });
+  const ids = window.Store.get('saved', []), all = window.SAVED, old = window.PATTERNS; el.replaceChildren();
+  if (!ids.length) { const li = document.createElement('li'); li.textContent = T('Nothing saved yet. Press the heart on a pattern to keep it here.'); el.append(li); }
+  ids.filter(i => all[i] || old[i]).forEach(i => { const [name, path] = all[i] || [old[i], 'patterns/' + i + '.html']; const li = document.createElement('li'), a = document.createElement('a'); a.href = (path.startsWith('posts/') ? UP : '') + path; a.textContent = T(name); li.append(a); el.append(li); });
 }
 function local() { list($('#saved')); }
+if (signin && cfg) local();   // hearts pressed without an account are kept on this device, so show them right away
 
 async function start() {
   const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);

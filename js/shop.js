@@ -22,7 +22,7 @@
     else im.src = (document.documentElement.dataset.root || '') + 'img/logo.webp';
     const buy = p.out || !link ? el('span', { className: 'btn line', textContent: T(p.out ? 'Sold out' : 'Coming soon') })
       : el('a', { className: 'btn', href: link, target: '_blank', rel: 'noopener', textContent: T('Buy now') });
-    return el('li', { className: 'product' + (p.out ? ' out' : '') }, im, el('div', { className: 'in' }, el('b', { textContent: p.name }), el('span', { className: 'price', textContent: money(p.price, p.cur) }), p.text ? el('p', { textContent: p.text }) : '', buy, p.out || !link ? want(key(p)) : ''));
+    return el('li', { className: 'product' + (p.out ? ' out' : '') }, im, el('div', { className: 'in' }, el('b', { textContent: p.name }), el('span', { className: 'price', textContent: money(p.price, p.cur) }), p.text ? el('p', { textContent: p.text.split(/(?<=[.!?؟])\s/)[0] }) : '', buy, p.out || !link ? want(key(p)) : ''));
   };
   window.Site.get('site/shop').then(d => (d.items || [])).catch(() => []).then(items => {
     list.forEach(ul => {

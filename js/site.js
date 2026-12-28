@@ -39,6 +39,12 @@
 
   // counting
   const st = { get: k => { try { return localStorage.getItem('crochetto:' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('crochetto:' + k, v); } catch { /* private window */ } } };
+  const me = new URLSearchParams(location.search).get('me');   // ?me=1 leaves this device out of the visitor numbers, ?me=0 counts it again
+  if (me === '1' || me === '0') {
+    if (me === '1') st.set('owner', 1); else try { localStorage.removeItem('crochetto:owner'); } catch { /* private window */ }
+    const p = document.createElement('p'); p.className = 'notice'; p.textContent = me === '1' ? 'This device is no longer counted in your visitor numbers.' : 'This device is counted again.'; document.querySelector('.top').after(p);
+    try { history.replaceState(null, '', location.pathname); } catch { /* opened as a file */ }
+  }
   const off = () => st.get('owner') || navigator.webdriver && !window.__count || location.hostname === 'localhost' && !window.__count || /admin\.html$/.test(location.pathname) || window.top !== window.self;
   let path = location.pathname.replace(/index\.html$/, ''); if (document.documentElement.dataset.post) path = '/post/' + document.documentElement.dataset.post; if (/post\.html$/.test(path)) path = '/post/' + (new URLSearchParams(location.search).get('id') || '').replace(/[^\w-]/g, '').slice(0, 60);
   async function send(e, p, fresh) {

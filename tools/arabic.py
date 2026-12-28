@@ -9,7 +9,7 @@ TOK = re.compile(r'(<!--.*?-->|<(?:script|style)\b.*?</(?:script|style)>|<[^>]+>
 NAME = re.compile(r'</?\s*([a-zA-Z0-9]+)')
 MONTHS = dict(January='يناير', February='فبراير', March='مارس', April='أبريل', May='مايو', June='يونيو', July='يوليو', August='أغسطس', September='سبتمبر', October='أكتوبر', November='نوفمبر', December='ديسمبر')
 norm = lambda s: re.sub(r'\s+', ' ', html.unescape(s)).strip()
-KEEP = re.compile(r'^[\W\d_]*$|^(Crochetto|YouTube|Pinterest|TikTok|WhatsApp|Facebook|PDF|US|UK|العربية|English|[A-Z]|https?://\S+|\S+@\S+)$')
+KEEP = re.compile(r'^[\W\d_]*$|^(Crochetto|YouTube|Pinterest|TikTok|WhatsApp|Facebook|PDF|US|UK|العربية|English|[A-Z]|https?://\S+|\S+@\S+|#[0-9A-F]{6}|[A-L]-\d+½?)$')
 
 def look(key, where=''):
     """The Arabic for a key, or None."""
@@ -19,6 +19,15 @@ def look(key, where=''):
     if m and m[1] in MONTHS: return f'{m[2]} {MONTHS[m[1]]} {m[3]}'
     m = re.fullmatch(r'(.*\S), (\w+ \d{1,2}, \d{4})', key)
     if m and look(m[2]) and m[1] in DICT: return f'{DICT[m[1]]}، {look(m[2])}'
+    m = re.fullmatch(r'([\d.–]+) (hours|minutes)', key)
+    if m: n = m[1]; return ('ساعتان' if n == '2' else f'{n} ساعة' if '.' in n and '–' not in n or float(n.split('–')[-1]) > 10 else f'{n} ساعات') if m[2] == 'hours' else f'{n} دقيقة'
+    m = re.fullmatch(r'([\d.]+)(?: to ([\d.]+))? mm', key)
+    if m: return f'من {m[1]} إلى {m[2]} مم' if m[2] else f'{m[1]} مم'
+    m = re.fullmatch(r'(\d+) patterns', key)
+    if m: c = int(m[1]); return 'باترون واحد' if c == 1 else 'باترونان' if c == 2 else f'{c} باترونات' if c < 11 else f'{c} باترونًا'
+    m = re.fullmatch(r'Good first pick: (.+)', key)
+    if m: return 'بداية جيدة: ' + (DICT.get(m[1]) or m[1])
+    if key.endswith(' crochet patterns, free crochet patterns, crochet patterns for beginners'): return 'باترونات كروشيه مجانية, باترونات كروشيه للمبتدئين, كروشيه'
     m = re.fullmatch(r'(.+) \| Crochetto', key)
     if m and m[1] in DICT: return DICT[m[1]] + ' | Crochetto'
     m = re.fullmatch(r'From Crochetto, (https\S+?)\. Make and sell what you crochet\. Please share the link, not this file, and do not resell it\.', key)

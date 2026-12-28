@@ -3,6 +3,7 @@ New posts from the dashboard are sorted by the words in their title, so nothing 
 import json, pathlib, re, html
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 E = html.escape
+IV = __import__('hashlib').sha1((ROOT / 'tools/art2.py').read_text(encoding='utf-8').encode()).hexdigest()[:6]   # changes with the drawings, so nobody keeps an old icon file
 
 # key: (name, short line, page title for Google, page text, colour of the band, light or dark text)
 COLLECTIONS = {
@@ -63,7 +64,7 @@ def items(posts, videos, patterns, hidden, thumbs):
         out.append(dict(key=k, href=f'patterns/{k}.html', name=p['name'], line=p['line'], img=f'img/{k}.webp', cols=[main], level='Beginner', time=p['time'], band=1 if h <= 2 else 2, video=False, size=p['size'], learn=False, title=p['name']))
     return out
 
-def ic(n, c='ic'): return f'<svg class="{c}" aria-hidden="true"><use href="{{r}}img/icons.svg#{n}"/></svg>'
+def ic(n, c='ic'): return f'<svg class="{c}" aria-hidden="true"><use href="{{r}}img/icons.svg?v={IV}#{n}"/></svg>'
 def card(x, h='b'):
     """A project card. The band under the picture works like the paper band on a ball of yarn: name first, then level and time."""
     q = E(' '.join([x['name'], x['title'], *(COLLECTIONS[c][0] for c in x['cols'])]).lower()); src = x['img'] if x['img'].startswith('http') else '{r}' + x['img']

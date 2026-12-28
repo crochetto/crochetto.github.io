@@ -121,7 +121,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
     doc = re.sub(r'(src|href)="([^":]*(?:js|css)/[\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={VER}"', doc)
     doc = doc.replace('@@HINTS@@', hints(path, r))
     doc = re.sub(r'<img src="((?:\.\./)*img/([\w-]+))\.webp"[^>]*>', lambda m: f'<picture><source type="image/avif" srcset="{m[1]}.avif">{m[0]}</picture>' if (ROOT / f'img/{m[2]}.avif').exists() and m[2] != 'logo' else m[0], doc)
-    made[path] = hashlib.sha1((title + desc + re.sub(r'</?(?:picture|source)[^>]*>', '', body)).encode()).hexdigest()[:12]   # the words and pictures only, so a new menu or style does not look like new content
+    made[path] = hashlib.sha1((title + desc + re.sub(r'</?(?:picture|source)[^>]*>|\?v=\w+(?=#)', '', body)).encode()).hexdigest()[:12]   # the words and pictures only, so a new menu or style does not look like new content
     f = ROOT / path; f.parent.mkdir(exist_ok=True); f.write_text(doc)
     if twin(path): DOCS[path] = (doc, index)
 
@@ -354,7 +354,7 @@ page('shop.html', 'Crochetto Shop: Crochet Kits, PDF Patterns and Merch', 'Shop 
 <details class="how"><summary>Delivery and payment</summary><ul><li>You pay on our shop's secure checkout page, not on this website.</li><li>PDF patterns arrive by email right after you pay.</li><li>For kits, the shipping price and time are shown before you pay.</li><li>Merch is printed for you and sent by our print partner.</li><li>Something wrong with an order? <a href="contact.html">Write to us</a> and tell us your order number.</li></ul></details></div></section>''', ('shop.js',), kw='crochet kits, crochet kit for beginners, crochet pdf patterns, crochetto shop, crochet merch, amigurumi kit')
 page('post.html', 'Crochetto post', 'A post from Crochetto.', '''
 <section class="page"><div class="wrap"><div id="post"></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="patterns.html">See all patterns</a></p></div></section>''', ('posts.js',), index=False)
-page('admin.html', 'Dashboard | Crochetto', 'Owner dashboard.', (ROOT / 'tools/admin.html').read_text(), ('patterns.js', 'admin.js'), index=False, ads=False)
+page('admin.html', 'Dashboard | Crochetto', 'Owner dashboard.', (ROOT / 'tools/admin.html').read_text().replace('icons.svg#', f'icons.svg?v={library.IV}#'), ('patterns.js', 'admin.js'), index=False, ads=False)
 _a = (ROOT / 'admin.html').read_text(); _a = re.sub(r'<header class="top">.*?(?=<main )', '<div class="top" hidden></div>', _a, flags=re.S); _a = re.sub(r'<footer>.*?</dialog>', '', _a, flags=re.S)
 (ROOT / 'admin.html').write_text(_a.replace('css/brand.css', 'css/admin.css').replace('<body>', '<body class="adm">').replace('content="#8e1f2b"', 'content="#0f1013"'))
 

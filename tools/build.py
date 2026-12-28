@@ -357,7 +357,7 @@ def make_ar(path, doc, index):
     here = path.rsplit('/', 1)[0] + '/' if '/' in path else ''
     r = '../' * path.count('/')
     def link(m):
-        t = m[2]; base, sep, rest = re.match(r'([^?#]*)([?#]?)(.*)', t, re.S).groups(); full = os.path.normpath(here + base) if base else ''
+        t = m[2]; base, sep, rest = re.match(r'([^?#]*)([?#]?)(.*)', t, re.S).groups(); full = os.path.normpath(here + base).replace('\\', '/') if base else ''
         if not base or full in DOCS: return m[0]
         if full.startswith('downloads/') and (ROOT / 'downloads/ar' / full[10:]).exists(): return f'{m[1]}="../{r}downloads/ar/{full[10:]}"'
         return f'{m[1]}="../{t}"'

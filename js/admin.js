@@ -17,7 +17,7 @@ const shrink = f => new Promise((yes, no) => {
 });
 
 async function run() {
-  const [{ insights }, { initializeApp }, A, F] = await Promise.all([import('./insights.js' + new URL(import.meta.url).search), import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);
+  const Q = new URL(import.meta.url).search, [{ insights }, { clubDesk }, { initializeApp }, A, F] = await Promise.all([import('./insights.js' + Q), import('./clubdesk.js' + Q), import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);
   const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app), C = n => F.collection(db, n), D = (c, i) => F.doc(db, c, i);
   const BUILT = window.PAGES, name = { '/': 'Home page', '/patterns.html': 'Patterns list', '/stitches.html': 'Stitches', '/picture-to-stitches.html': 'Picture to stitches', '/news.html': 'Posts and videos', '/about.html': 'About us', '/contact.html': 'Contact us', '/account.html': 'Join or sign in', '/privacy.html': 'Privacy', '/terms.html': 'Terms' };
   let site = {}, posts = [], kind = 'post', pic = '', edit = null, figs = [], dirty = false, media = null, siteReady = false, loaded = false;
@@ -36,7 +36,7 @@ async function run() {
   };
   $$('.leave').forEach(b => { b.onclick = () => A.signOut(auth); });
   A.onAuthStateChanged(auth, async u => {
-    if (!u) { forget(); return show('gate'); }
+    if (!u) { forget(); window.Store.set('in', null); return show('gate'); }
     // everything is asked for at once. The database itself refuses the private lists to anyone but the owner.
     const own = F.getDoc(D('admins', u.uid)), set = F.getDoc(D('site', 'settings')), nums = I.grab(), list = loadPosts(); set.catch(() => {}); nums.catch(() => {});
     let ok = false; try { ok = (await own).exists(); } catch { /* not the owner */ }
@@ -45,14 +45,14 @@ async function run() {
     try { const s = await set; site = s.exists() ? s.data() : {}; siteReady = true; } catch { say('The settings did not load. Reload the page to try again.'); }
     const kept = window.Store.get('writing', null); $('#rescue').hidden = !kept; if (kept) $('#rescue-yes').onclick = () => { $('#rescue').hidden = true; fill(kept.d, kept.edit); };
     $('#rescue-no').onclick = () => { $('#rescue').hidden = true; window.Store.set('writing', null); };
-    settings(); mail(); desk.inert = false;
+    settings(); mail(); club.load(true); window.Store.set('in', 1); desk.inert = false;
     await Promise.all([I.load(nums), list.then(() => { I.draw(); items(); })]); items();
     const c = I.fresh() && loaded && window.Store.get('keep', true) && { uid: u.uid, t: Date.now(), from: site.statsFrom || '', S: I.copy(), posts: posts.map(p => ({ id: p.id, where: p.where, title: p.where === 'posts' ? p.title : '', ms: p.at.toMillis() })) };
     if (c && auth.currentUser && JSON.stringify(c).length < 1.5e6) window.Store.set('numbers', c); else forget();
   });
 
   // sections
-  const tab = n => { press('[data-tab]', t => t.dataset.tab === n); ['stats', 'items', 'write', 'media', 'shop', 'mail', 'site'].forEach(x => { $('#t-' + x).hidden = x !== n; }); if (n === 'shop') shopList(); if (n === 'media') shelf($('#media-list'), false); if (n === 'site') fans(); if (n === 'stats') I.draw(); window.scrollTo(0, 0); };
+  const tab = n => { press('[data-tab]', t => t.dataset.tab === n); ['stats', 'items', 'write', 'media', 'shop', 'club', 'mail', 'site'].forEach(x => { $('#t-' + x).hidden = x !== n; }); if (n === 'shop') shopList(); if (n === 'media') shelf($('#media-list'), false); if (n === 'site') fans(); if (n === 'club') club.load(); if (n === 'stats') I.draw(); window.scrollTo(0, 0); };
   $$('[data-tab]').forEach(t => { t.onclick = () => { say('', true); tab(t.dataset.tab); }; });
   $$('.new').forEach(b => { b.onclick = () => { if (dirty && !leaveOk(b)) return; fresh(); say('', true); tab('write'); }; });
   addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
@@ -112,8 +112,10 @@ async function run() {
   };
 
   // ---------- visitors: the numbers and charts live in insights.js ----------
-  const I = insights({ F, db, C, D, el, say, BUILT, posts: () => loaded ? posts : brief, known: () => loaded || !!snap, site: () => siteReady ? site : { statsFrom: snap ? snap.from : '' }, saveSite: o => saveSite(o), save }), sum = I.sum, rank = I.rank;
+  const I = insights({ F, db, C, D, el, say, BUILT, posts: () => loaded ? posts : brief, known: () => loaded || !!snap, club: () => clubWait, site: () => siteReady ? site : { statsFrom: snap ? snap.from : '' }, saveSite: o => saveSite(o), save }), sum = I.sum, rank = I.rank;
   if (snap) try { show('desk'); desk.inert = true; I.restore(snap); } catch { forget(); show('setup'); }   // look, but no buttons until the owner is confirmed
+
+  let clubWait = [0, 0]; const club = clubDesk({ F, db, C, D, el, say, twice, site: () => site, saveSite: o => saveSite(o), changed: (...n) => { clubWait = n; if (I.ready()) I.todo(); } });
 
   // ---------- posts and pages ----------
   async function loadPosts() { const got = [], W = ['drafts', 'posts']; try { (await Promise.all(W.map(w => F.getDocs(F.query(C(w), F.orderBy('at', 'desc'), F.limit(300)))))).forEach((l, i) => l.forEach(s => got.push({ id: s.id, where: W[i], ...s.data() }))); posts = got; loaded = true; } catch { say('Your posts did not load. Reload the page to try again.'); } }
@@ -226,5 +228,5 @@ async function run() {
   async function fans() {
     try { const n = (await F.getCount(C('users'))).data().count, s = await F.getDocs(F.query(C('users'), F.limit(500))), m = {}; s.forEach(d => (d.data().saved || []).forEach(k => { m[k] = (m[k] || 0) + 1; })); $('#fans').textContent = num(n) + (n === 1 ? ' account, counting yours.' : ' accounts, counting yours.') + (Object.keys(m).length ? ' Most saved patterns:' : ''); $('#fan-saves').replaceChildren(); if (Object.keys(m).length) rank('#fan-saves', m, k => (window.SAVED[k] || [])[0] || window.PATTERNS[k] || k, ''); } catch { $('#fans').textContent = 'The number of accounts did not load.'; }
   }
-  $('#backup').onclick = async () => { say('Collecting everything...', true); try { const o = { made: new Date().toISOString() }; for (const c of ['posts', 'drafts', 'pages', 'media', 'messages', 'stats', 'site']) { o[c] = {}; (await F.getDocs(C(c))).forEach(d => { o[c][d.id] = JSON.parse(JSON.stringify(d.data(), (k, v) => v && v.toDate ? v.toDate().toISOString() : v)); }); } save('crochetto-backup-' + dayOf(new Date()) + '.json', JSON.stringify(o, null, 1), 'application/json'); say('Backup downloaded.', true); } catch { say('The backup did not finish. Try again.'); } };
+  $('#backup').onclick = async () => { say('Collecting everything...', true); try { const o = { made: new Date().toISOString() }; for (const c of ['posts', 'drafts', 'pages', 'media', 'messages', 'stats', 'site', 'club', 'comments', 'profiles', 'blocked']) { o[c] = {}; (await F.getDocs(C(c))).forEach(d => { o[c][d.id] = JSON.parse(JSON.stringify(d.data(), (k, v) => v && v.toDate ? v.toDate().toISOString() : v)); }); } save('crochetto-backup-' + dayOf(new Date()) + '.json', JSON.stringify(o, null, 1), 'application/json'); say('Backup downloaded.', true); } catch { say('The backup did not finish. Try again.'); } };
 }

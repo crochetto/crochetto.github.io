@@ -1,6 +1,6 @@
 /* The Overview page of the dashboard: loads the visit counts, turns finished days into one small summary each, and draws the charts.
    Everything here is worked out from hits and stats, which only the owner can read. */
-export function insights({ F, db, C, D, el, say, BUILT, posts, known, site, saveSite, save }) {
+export function insights({ F, db, C, D, el, say, BUILT, posts, known, club, site, saveSite, save }) {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], NS = 'http://www.w3.org/2000/svg';
   const num = n => Math.round(n || 0).toLocaleString('en-US'), two = n => String(n).padStart(2, '0'), dayOf = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
   const ago = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
@@ -44,7 +44,7 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, known, site, save
   const first = () => Object.keys(S).filter(k => at(k)).sort()[0] || dayOf(new Date());
 
   // names
-  const PAGE = { '/': 'Home page', '/patterns.html': 'Pattern library', '/start.html': 'Learn', '/picture-to-stitches.html': 'Picture to stitches', '/news.html': 'Videos', '/shop.html': 'Shop', '/about.html': 'About us', '/contact.html': 'Contact us', '/account.html': 'Saved and account', '/privacy.html': 'Privacy', '/terms.html': 'Terms' };
+  const PAGE = { '/': 'Home page', '/patterns.html': 'Pattern library', '/start.html': 'Learn', '/picture-to-stitches.html': 'Picture to stitches', '/news.html': 'Videos', '/shop.html': 'Shop', '/community.html': 'Community', '/member.html': 'Member pages', '/about.html': 'About us', '/contact.html': 'Contact us', '/account.html': 'Saved and account', '/privacy.html': 'Privacy', '/terms.html': 'Terms' };
   const place = new Intl.DisplayNames(['en'], { type: 'region' }), info = window.INSIGHT || {}, COL = window.COLLECTION_NAMES || {};
   const bare = p => p.replace(/^\/ar(?=\/|$)/, '') || '/';
   const title = p => {
@@ -140,6 +140,7 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, known, site, save
   }
   function todo(t) {
     const out = [], add = (text, label, go) => { const b = el('button', { type: 'button', className: 'btn line', textContent: label }); b.onclick = go; out.push(el('li', {}, el('span', { textContent: text }), b)); }, open = n => () => $('[data-tab="' + n + '"]').click();
+    const [cw, cr] = club(); if (cw) add(num(cw) + (cw === 1 ? ' community post is waiting for your OK.' : ' community posts are waiting for your OK.'), 'Look', open('club')); if (cr) add(num(cr) + (cr === 1 ? ' report from a member to look at.' : ' reports from members to look at.'), 'Look', open('club'));
     if (extra && extra.unread) add(num(extra.unread) + (extra.unread === 1 ? ' new message is waiting for an answer.' : ' new messages are waiting for an answer.'), 'Read', open('mail'));
     if (extra && extra.noLink) add(extra.noLink === 1 ? 'A shop product has no Buy link, so nobody can buy it yet.' : num(extra.noLink) + ' shop products have no Buy link yet.', 'Fix it', open('shop'));
     const mine = posts(), drafts = mine.filter(p => p.where === 'drafts').length; if (drafts) add(num(drafts) + (drafts === 1 ? ' draft is ready to finish.' : ' drafts are ready to finish.'), 'Open', open('items'));
@@ -189,5 +190,5 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, known, site, save
   $('#from').onchange = async e => { try { await saveSite({ statsFrom: e.target.value }); draw(); say(e.target.value ? 'The numbers now start on ' + e.target.value + '. Nothing was deleted.' : 'All days are shown again.', true); } catch { say('That was not saved. Try again.'); } };
   $('#from-off').onclick = async () => { try { await saveSite({ statsFrom: '' }); draw(); say('All days are shown again.', true); } catch { say('That was not saved. Try again.'); } };
   $('#csv').onclick = () => { if (!S) return; const q = s => '"' + String(s).replace(/"/g, '""').replace(/^([=+@-])/, "'$1") + '"', t = sum(0, range), L = ['Day,Visitors,Views,PDF downloads,YouTube clicks']; for (let i = range - 1; i >= 0; i--) { const k = dayOf(ago(i)), s = at(k) || blank(k); L.push([k, s.visitors, s.views, s.pdf, s.youtube].join()); } L.push('', 'Page,Views', ...Object.entries(t.pages).map(([k, v]) => q(title(k)) + ',' + v), '', 'Country,Visitors', ...Object.entries(t.places).map(([k, v]) => q(k === 'ZZ' ? 'Unknown' : place.of(k)) + ',' + v), '', 'Came from,Visitors', ...Object.entries(t.refs).map(([k, v]) => q(refName(k)) + ',' + v)); save('crochetto-visitors.csv', '\ufeff' + L.join('\r\n'), 'text/csv'); };
-  return { load, grab, restore, copy: () => S, fresh: () => !!S && !stale, draw, sum, rank: (b, m, l, e) => rank(b, m, l, e), ready: () => !!S };
+  return { todo: () => { if (shownT) todo(shownT); }, load, grab, restore, copy: () => S, fresh: () => !!S && !stale, draw, sum, rank: (b, m, l, e) => rank(b, m, l, e), ready: () => !!S };
 }

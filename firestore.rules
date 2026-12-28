@@ -88,5 +88,86 @@ service cloud.firestore {
       allow read, delete: if owner();
       allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
+
+    // ---------- the community ----------
+    function doc(c, i) { return /databases/$(db)/documents/$(c)/$(i); }
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    // A member may write when they are signed in, not blocked, have a public name, and the community is switched on.
+    function member() {
+      return request.auth != null && !exists(doc('blocked', request.auth.uid)) && exists(doc('profiles', request.auth.uid))
+        && !(exists(doc('site', 'settings')) && get(doc('site', 'settings')).data.get('clubOff', false) == true);
+    }
+    // One thing at a time: every new post, comment or report must stamp the member's own "pace" page in the same step, and wait before the next one.
+    function paced(kind, id, wait) {
+      return getAfter(doc('pace', request.auth.uid)).data[kind] == request.time && getAfter(doc('pace', request.auth.uid)).data.id == id
+        && (!exists(doc('pace', request.auth.uid)) || !(kind in get(doc('pace', request.auth.uid)).data) || get(doc('pace', request.auth.uid)).data[kind] + duration.value(wait, 's') < request.time);
+    }
+    function noLinks(t) { return !t.lower().matches('(?s).*(https?:|www[.]).*'); }
+    function okId(id) { return id.matches('[0-9a-z]{9}-[0-9a-z]{8}'); }
+
+    match /pace/{uid} {
+      function kept(k) { return !(k in request.resource.data) || request.resource.data[k] == request.time || (resource != null && k in resource.data && resource.data[k] == request.resource.data[k]); }
+      allow get: if mine(uid);
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['post', 'comment', 'report', 'id'])
+        && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()))
+        && request.resource.data.id is string && request.resource.data.id.size() <= 80
+        && kept('post') && kept('comment') && kept('report');
+    }
+    // Public profiles: a name, a few words and a small photo. Never an email. Only the owner may use the brand's name or the team sign.
+    match /profiles/{uid} {
+      allow get: if true;
+      allow list: if owner();
+      allow delete: if mine(uid) || owner();
+      allow create, update: if mine(uid) && !exists(doc('blocked', uid))
+        && request.resource.data.keys().hasOnly(['name', 'bio', 'pic', 'at', 'team']) && request.resource.data.keys().hasAll(['name', 'bio', 'pic', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
+        && !request.resource.data.name.matches('(?s).*[<>@/\\\\\n].*') && noLinks(request.resource.data.name)
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 160 && noLinks(request.resource.data.bio)
+        && request.resource.data.pic is string && request.resource.data.pic.size() < 70000
+        && request.resource.data.at == request.time
+        && (owner() || (!('team' in request.resource.data) && !request.resource.data.name.lower().matches('.*(crochetto|admin|moderator|support).*')));
+    }
+    // Members' posts wait here. Only the writer and the owner can see them.
+    function clubPost() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'kind', 'title', 'text', 'pic', 'thumb', 'at']) && d.keys().hasAll(['uid', 'kind', 'title', 'text', 'pic', 'thumb', 'at'])
+        && d.uid is string && d.kind in ['made', 'help', 'tip', 'pattern']
+        && d.title is string && d.title.size() >= 3 && d.title.size() <= 80
+        && d.text is string && d.text.size() <= 3000
+        && d.pic is string && d.pic.size() < 300000 && d.thumb is string && d.thumb.size() < 70000 && d.at is timestamp;
+    }
+    match /club_wait/{id} {
+      allow read: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if member() && okId(id) && clubPost() && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time && paced('post', id, 60);
+      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+    // Approved posts. Everyone reads, only the owner can put one here, and the writer can take their own away.
+    match /club/{id} {
+      allow read: if true;
+      allow create: if owner() && okId(id) && clubPost();
+      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+    match /comments/{id} {
+      allow read: if true;
+      allow create: if member() && okId(id)
+        && request.resource.data.keys().hasOnly(['on', 'uid', 'text', 'at']) && request.resource.data.keys().hasAll(['on', 'uid', 'text', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.on is string && request.resource.data.on.matches('[a-z0-9-]{3,120}')
+        && request.resource.data.text is string && request.resource.data.text.size() >= 2 && request.resource.data.text.size() <= 600 && noLinks(request.resource.data.text)
+        && paced('comment', id, 15);
+      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+    // Reports: one for each person and thing. Only the owner can read them.
+    match /reports/{id} {
+      allow read, delete: if owner();
+      allow create: if member() && request.resource.data.keys().hasOnly(['what', 'id', 'uid', 'at']) && request.resource.data.keys().hasAll(['what', 'id', 'uid', 'at'])
+        && request.resource.data.what in ['comments', 'club'] && request.resource.data.id is string && okId(request.resource.data.id)
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && id == request.auth.uid + '_' + request.resource.data.id && paced('report', id, 10);
+    }
+    match /blocked/{uid} {
+      allow get: if mine(uid) || owner();
+      allow list, write: if owner();
+    }
   }
 }

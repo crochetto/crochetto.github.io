@@ -15,6 +15,7 @@ https://crochetto.github.io/videos/pig-in-a-pink-hoodie.html
 https://crochetto.github.io/start.html
 https://crochetto.github.io/picture-to-stitches.html
 https://crochetto.github.io/about.html
+https://crochetto.github.io/community.html
 https://crochetto.github.io/contact.html
 https://crochetto.github.io/news.html
 https://crochetto.github.io/posts/crochet-christmas-tree-keychain-free-beginner-pattern-step-b.html
@@ -75,6 +76,7 @@ https://crochetto.github.io/ar/videos/pig-in-a-pink-hoodie.html
 https://crochetto.github.io/ar/start.html
 https://crochetto.github.io/ar/picture-to-stitches.html
 https://crochetto.github.io/ar/about.html
+https://crochetto.github.io/ar/community.html
 https://crochetto.github.io/ar/contact.html
 https://crochetto.github.io/ar/news.html
 https://crochetto.github.io/ar/shop.html

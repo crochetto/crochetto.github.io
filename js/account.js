@@ -87,7 +87,8 @@ async function start() {
   const goHome = async (lists, text) => {
     await Promise.race([lists, new Promise(r => setTimeout(r, 4000))]); const u = auth.currentUser;
     try { sessionStorage.setItem('crochetto:hello', JSON.stringify({ name: u.displayName || u.email.replace(FAN, ''), text: text || '' })); } catch { /* private window */ }
-    location.replace(HERE + 'index.html');
+    let to = HERE + 'index.html'; try { const b = sessionStorage.getItem('crochetto:back'); sessionStorage.removeItem('crochetto:back'); if (b && /^\/[\w./-]*(\?[\w=&-]*)?$/.test(b) && !b.startsWith('//')) to = b; } catch { /* private window */ }   // people who came to write a comment go back to it
+    location.replace(to);
   };
   const busy = on => { $('#go').disabled = $('#google').disabled = on; $('#go').textContent = T(on ? 'One moment...' : mode.up ? 'Create account' : 'Sign in'); };
   signin.onsubmit = async e => {
@@ -117,17 +118,19 @@ async function start() {
   $('#really').onclick = async () => {
     const u = auth.currentUser;
     if (Date.now() - new Date(u.metadata.lastSignInTime) > 4 * 60000) return say($('#me-status'), MSG['auth/requires-recent-login']);
-    try { await F.deleteDoc(F.doc(db, 'users', u.uid)); await A.deleteUser(u); } catch (x) { say($('#me-status'), why(x)); }
+    try { try { await (await club()).wipe({ F, db, u }); } catch (e) { if (e.code !== 'permission-denied') throw e; } await F.deleteDoc(F.doc(db, 'users', u.uid)); await A.deleteUser(u); } catch (x) { say($('#me-status'), why(x)); }
   };
 
+  const club = () => import('./club.js' + new URL(import.meta.url).search);
   let ref = null;
   const read = () => ({ saved: window.Store.get('saved', []).slice(0, 200), rows: window.Store.get('rows', {}) });
   addEventListener('crochetto:changed', () => { if (ref) F.setDoc(ref, read()); });
   A.onAuthStateChanged(auth, async u => {
+    window.Store.set('in', u ? 1 : null);   // lets other pages know that comments can be offered
     if (!u) window.Store.set('numbers', null);   // signing out also removes the dashboard's copy of the numbers
 
     $('#guest').hidden = !!u && !going; $('#member').hidden = !u || going; ref = null; if (!u) return;
-    const nice = u.displayName || u.email.replace(FAN, ''), google = u.providerData.some(p => p.providerId === 'google.com'); $('#who').textContent = nice; $('#avatar').textContent = [...nice][0].toUpperCase(); $('#me-how').textContent = T(google ? 'Signed in with Google' : u.email.endsWith(FAN) ? 'Signed in with your username' : 'Signed in with your email'); $('#verify').hidden = google || u.emailVerified || u.email.endsWith(FAN); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
+    if (!going) club().then(m => m.manage({ F, db, u })).catch(() => {}); const nice = u.displayName || u.email.replace(FAN, ''), google = u.providerData.some(p => p.providerId === 'google.com'); $('#who').textContent = nice; $('#avatar').textContent = [...nice][0].toUpperCase(); $('#me-how').textContent = T(google ? 'Signed in with Google' : u.email.endsWith(FAN) ? 'Signed in with your username' : 'Signed in with your email'); $('#verify').hidden = google || u.emailVerified || u.email.endsWith(FAN); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
     try {
       ref = F.doc(db, 'users', u.uid);
       const snap = await F.getDoc(ref), mine = read(), far = snap.exists() ? snap.data() : { saved: [], rows: {} };

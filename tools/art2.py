@@ -43,6 +43,7 @@ ICONS = {
  'trophy': '<path @ d="M7 3.500h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3.500c0 4 1.500 5.500 4 6M17 5h3.500c0 4-1.500 5.500-4 6M12 14.500v3.500M8 20.500h8M9.500 18h5"/>',
  'eye': '<path @ d="M2 12c4.500-8 15.500-8 20 0-4.500 8-15.500 8-20 0z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  'eye-off': '<path @ d="M2 12c4.500-8 15.500-8 20 0-4.500 8-15.500 8-20 0z"/><path d="M4 20L20 4"/>',
+ 'people': '<circle @ cx="9" cy="8.500" r="4"/><path d="M2 20.500c0-5 3-7 7-7s7 2 7 7M15.500 4.800a4 4 0 0 1 0 7.400M18 14.200c2.700.900 4 3 4 6.300"/>',
 }
 def icons():
     s = ''.join(f'<symbol id="{k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">{v.replace("@", A)}</g></symbol>' for k, v in ICONS.items())

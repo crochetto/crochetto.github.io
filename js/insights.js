@@ -28,7 +28,7 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, site, saveSite, s
     } catch { say('The visitor numbers did not load. Press Refresh to try again.'); return; }
     if (!extra) try {
       const [u, w, m] = await Promise.all([F.getDocs(F.query(C('users'), F.limit(500))), F.getDocs(F.query(C('wants'), F.limit(5000))), F.getDocs(F.query(C('messages'), F.limit(300)))]);
-      extra = { users: u.size, hearts: {}, wants: {}, mail: m.size }; u.forEach(d => (d.data().saved || []).forEach(k => bump(extra.hearts, k))); w.forEach(d => bump(extra.wants, d.data().p)); drawExtra();
+      extra = { users: u.size, hearts: {}, wants: {}, mail: m.size, unread: 0, noLink: 0 }; m.forEach(d => { if (!d.data().read) extra.unread++; }); try { const sh = await F.getDoc(D('site', 'shop')); if (sh.exists()) extra.noLink = (sh.data().items || []).filter(p => !p.link && !p.out).length; } catch { /* no shop yet */ } u.forEach(d => (d.data().saved || []).forEach(k => bump(extra.hearts, k))); w.forEach(d => bump(extra.wants, d.data().p)); drawExtra();
     } catch { /* the charts stay useful without these */ }
   }
 
@@ -96,17 +96,63 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, site, saveSite, s
     $(box).replaceChildren(el('div', { className: 'split-bar' }, ...rows.map(([n, v], i) => { const s = el('span', { title: n + ': ' + num(v) }); s.style.cssText = `flex:${v} 1 0;background:${CSS[i]}`; s.hidden = !v; return s; })), ...rows.map(([n, v], i) => { const d = el('i'); d.style.background = CSS[i]; return el('p', { className: 'split-row' }, d, el('span', { textContent: n }), el('b', { textContent: Math.round(v / all * 100) + '%' }), el('em', { textContent: num(v) })); }));
   }
 
+  // ---- the friendly part: greeting, story, goal ring, map, calendar, milestones, to-do list
+  const RAMP = ['#1757ac', '#2370cd', '#338ced', '#6aabf1', '#b6d5f8'], EMPTY = '#25272d', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const shade = (v, top) => v ? RAMP[Math.min(4, Math.floor(Math.sqrt(v / top) * 4.999))] : EMPTY;
+  const total = () => { const a = blank(''); Object.entries(S).forEach(([k, s]) => { if (at(k)) merge(a, s); }); return a; };
+  const next = (v, l) => l.find(x => x > v) || Math.ceil((v + 1) / l.at(-1)) * l.at(-1), STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+  let counted = false, world = null, spots = null;
+  const countUp = (node, v) => { if (calm || counted) { node.textContent = num(v); return; } const t0 = performance.now(), go = t => { const p = Math.min(1, (t - t0) / 900); node.textContent = num(v * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  function friendly(t, b, today) {
+    const h = new Date().getHours(), all = total(); $('#hello').textContent = h < 5 ? 'Up late? So is Crochetto' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    const best = o => Object.entries(o).filter(([k]) => k !== 'ZZ').sort((p, q) => q[1] - p[1])[0], lines = [];
+    lines.push(today.visitors ? num(today.visitors) + (today.visitors === 1 ? ' visitor' : ' visitors') + ' so far today.' : 'No visitors yet today. The day is still young.');
+    const pat = best(Object.fromEntries(Object.entries(t.pages).filter(([p]) => info[bare(p)]))); if (pat) lines.push('Your star is ' + title(pat[0]) + ', with ' + num(pat[1]) + (pat[1] === 1 ? ' view.' : ' views.'));
+    const ref = best(t.refs), n = Object.values(t.refs).reduce((x, y) => x + y, 0); if (ref && ref[0] !== 'direct') lines.push(refName(ref[0]) + ' sent you ' + Math.round(ref[1] / n * 100) + '% of your visitors.'); else { const c = best(t.places); if (c) lines.push('Most visitors come from ' + place.of(c[0]) + '.'); }
+    $('#story').replaceChildren(...lines.map(x => el('li', { textContent: x })));
+    // ring: a strand of yarn winding toward the next goal
+    const goal = next(all.visitors, STEPS), p = all.visitors / goal, ring = $('#ring'), C = 2 * Math.PI * 58, arc = mk('circle', { cx: 70, cy: 70, r: 58, fill: 'none', stroke: '#f2a600', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-dasharray': C, 'stroke-dashoffset': C * (calm || counted ? 1 - p : 1), transform: 'rotate(-90 70 70)' });
+    arc.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.3,.8,.3,1)'; const big = mk('text', { x: 70, y: 74, 'text-anchor': 'middle', class: 'ring-n' }, num(all.visitors)); ring.replaceChildren(mk('circle', { cx: 70, cy: 70, r: 58, fill: 'none', stroke: '#3a2d0d', 'stroke-width': 12 }), arc, big, mk('text', { x: 70, y: 94, 'text-anchor': 'middle' }, 'visitors')); requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dashoffset', C * (1 - p))));
+    $('#goal-text').textContent = num(goal - all.visitors) + ' more to reach ' + num(goal);
+    // milestones
+    const lands = Object.keys(all.places).filter(c => c !== 'ZZ').length, live2 = posts().filter(x => x.where === 'posts').length;
+    $('#miles').replaceChildren(...[['Visitors', all.visitors, STEPS], ['Page views', all.views, STEPS], ['Countries', lands, [5, 10, 20, 30, 50, 75, 100, 150]], ['PDF downloads', all.pdf, STEPS], ['Clicks to YouTube', all.youtube, STEPS], ['Posts', live2, [10, 25, 50, 75, 100, 150, 200, 300]]].map(([l, v, st]) => { const g = next(v, st), done = st.filter(x => x <= v).length, i = el('i'); i.style.width = v / g * 100 + '%'; return el('div', { className: 'mile' }, el('span', { textContent: l }), el('b', { textContent: num(v) + ' of ' + num(g) }), el('div', {}, i), el('small', { textContent: done ? done + (done === 1 ? ' goal reached' : ' goals reached') : 'first goal ahead' })); }));
+    drawMap(t.places); calendar(); todo(t); counted = true;
+  }
+  async function drawMap(places) {
+    const c = $('#map'); try { world = world || await import('./world.js'); } catch { c.closest('.map-panel').hidden = true; return; }
+    const W = c.parentNode.clientWidth || 900, s = Math.max(W, 620) / world.W, dpr = Math.min(devicePixelRatio || 1, 2), w = world.W * s, h = (world.H - 3) * s; c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
+    const x = c.getContext('2d'); x.scale(dpr, dpr); const top = Math.max(1, ...Object.entries(places).filter(([k]) => k !== 'ZZ').map(e => e[1])); spots = new Map();
+    for (const pass of [0, 1]) for (const cc in world.DOTS) { const v = places[cc] || 0; if (!!v !== !!pass) continue; x.fillStyle = v ? shade(v, top) : '#3a3d45'; if (v) { x.shadowColor = '#338ced'; x.shadowBlur = 9; } const d = world.DOTS[cc]; for (let i = 0; i < d.length; i += 4) { const X = parseInt(d.slice(i, i + 2), 36), Y = parseInt(d.slice(i + 2, i + 4), 36); spots.set(X + ',' + Y, cc); x.beginPath(); x.arc((X + .5) * s, (Y + .5) * s, s * (v ? .46 : .32), 0, 7); x.fill(); } }
+    c.onpointermove = e => { const b = c.getBoundingClientRect(), X = Math.floor((e.clientX - b.left) / s), Y = Math.floor((e.clientY - b.top) / s); let cc; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if ((cc = spots.get((X + i) + ',' + (Y + j)))) break; if (!cc) return hideTip(); const v = places[cc] || 0; showTip(e, place.of(cc), [[num(v), v === 1 ? 'visitor' : 'visitors']]); }; c.onpointerleave = hideTip;
+  }
+  function calendar() {
+    const svg = $('#calendar'), G = 17, L = 36, T = 20, W = 26, end = ago(0), shift = (end.getDay() + 6) % 7, days = []; for (let i = W * 7 - 7 + shift; i >= 0; i--) days.push(ago(i));
+    const v = d => (at(dayOf(d)) || {}).views || 0, top = Math.max(1, ...days.map(v)); svg.setAttribute('viewBox', `0 0 ${L + W * G} ${T + 7 * G}`); svg.replaceChildren(...['Mon', 'Wed', 'Fri', 'Sun'].map((n, i) => mk('text', { x: 0, y: T + (i * 2) * G + 12 }, n))); let last = -1;
+    days.forEach((d, i) => { const c = Math.floor(i / 7), r = i % 7, n = v(d), x = L + c * G, y = T + r * G; if (r === 0 && d.getMonth() !== last && c < W - 1) { last = d.getMonth(); svg.append(mk('text', { x, y: 12 }, d.toLocaleDateString('en-US', { month: 'short' }))); } const q = mk('rect', { x, y, width: G - 3, height: G - 3, rx: 4, fill: shade(n, top) }); q.onpointermove = e => showTip(e, d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), [[num(n), n === 1 ? 'page view' : 'page views']]); q.onpointerleave = hideTip; svg.append(q); });
+  }
+  function todo(t) {
+    const out = [], add = (text, label, go) => { const b = el('button', { type: 'button', className: 'btn line', textContent: label }); b.onclick = go; out.push(el('li', {}, el('span', { textContent: text }), b)); }, open = n => () => $('[data-tab="' + n + '"]').click();
+    if (extra && extra.unread) add(num(extra.unread) + (extra.unread === 1 ? ' new message is waiting for an answer.' : ' new messages are waiting for an answer.'), 'Read', open('mail'));
+    if (extra && extra.noLink) add(extra.noLink === 1 ? 'A shop product has no Buy link, so nobody can buy it yet.' : num(extra.noLink) + ' shop products have no Buy link yet.', 'Fix it', open('shop'));
+    const mine = posts(), drafts = mine.filter(p => p.where === 'drafts').length; if (drafts) add(num(drafts) + (drafts === 1 ? ' draft is ready to finish.' : ' drafts are ready to finish.'), 'Open', open('items'));
+    const newest = Math.max(0, ...mine.filter(p => p.where === 'posts' && p.at && p.at.toMillis).map(p => p.at.toMillis())), gap = Math.floor((Date.now() - newest) / 864e5); if (newest && gap > 6) add('Your last post is ' + gap + ' days old. A new one gives people a reason to come back.', 'Write', open('write'));
+    const cold = Object.keys(info).filter(k => !t.pages[k] && !t.pages['/ar' + k]); if (cold.length) add(info[cold[new Date().getDate() % cold.length]][0] + ' had no views. Pin it on Pinterest today.', 'Pinterest', () => window.open('https://www.pinterest.com/crochettoworld/', '_blank', 'noopener'));
+    $('#todo').replaceChildren(...(out.length ? out.slice(0, 5) : [el('li', { textContent: 'All done. Time to crochet.' })]));
+  }
+  let shownT = null;
+
   function draw() {
     if (!S) return; const t = sum(0, range), b = sum(range, range * 2), today = at(dayOf(new Date())) || blank(''), y = at(dayOf(ago(1))) || blank(''), series = k => Array.from({ length: Math.min(range, 28) }, (_, i) => (at(dayOf(ago(Math.min(range, 28) - 1 - i))) || {})[k] || 0);
-    const nowN = live.length, tile = (label, v, small, line) => el('div', { className: 'kpi' }, el('span', { textContent: label }), el('b', { textContent: v }), small, line || '');
+    const nowN = live.length, tile = (label, v, small, line) => { const n = el('b'); if (typeof v === 'number') countUp(n, v); else n.textContent = v; return el('div', { className: 'kpi' }, el('span', { textContent: label }), n, small, line || ''); };
     const pages = Object.entries(live.reduce((m, h) => (bump(m, h.p), m), {})).sort((p, q) => q[1] - p[1])[0];
     $('#kpis').replaceChildren(
       el('div', { className: 'kpi now' }, el('span', { textContent: 'In the last 30 minutes' }), el('b', { textContent: num(nowN) }), el('small', { textContent: nowN ? 'page views, most on ' + title(pages[0]) : 'page views. Quiet right now' })),
-      tile('Visitors today', num(today.visitors), el('small', { textContent: num(y.visitors) + ' yesterday' })),
-      tile('Visitors', num(t.visitors), change(t.visitors, b.visitors), spark(series('visitors'))), tile('Page views', num(t.views), change(t.views, b.views), spark(series('views'))),
+      tile('Visitors today', today.visitors, el('small', { textContent: num(y.visitors) + ' yesterday' })),
+      tile('Visitors', t.visitors, change(t.visitors, b.visitors), spark(series('visitors'))), tile('Page views', t.views, change(t.views, b.views), spark(series('views'))),
       tile('Pages per visitor', t.visitors ? (t.views / t.visitors).toFixed(1) : '0', el('small', { textContent: b.visitors && first() <= dayOf(ago(range * 2 - 1)) ? (b.views / b.visitors).toFixed(1) + ' before' : 'last ' + range + ' days' })),
-      tile('PDF downloads', num(t.pdf), change(t.pdf, b.pdf), spark(series('pdf'))), tile('Clicks to YouTube', num(t.youtube), change(t.youtube, b.youtube), spark(series('youtube'))));
-    trend();
+      tile('PDF downloads', t.pdf, change(t.pdf, b.pdf), spark(series('pdf'))), tile('Clicks to YouTube', t.youtube, change(t.youtube, b.youtube), spark(series('youtube'))));
+    shownT = t; friendly(t, b, today); trend();
     const wd = Array(7).fill(0), cnt = Array(7).fill(0); for (let i = 1; i <= range; i++) { const d = ago(i), k = dayOf(d); if (k < first()) break; wd[(d.getDay() + 6) % 7] += (at(k) || {}).visitors || 0; cnt[(d.getDay() + 6) % 7]++; }
     const W = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; bars('#weekday', W, wd.map((v, i) => cnt[i] ? v / cnt[i] : 0), 'visitors on average', { names: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], fmt: v => v < 10 ? String(Math.round(v * 10) / 10) : num(v), empty: 'This fills up after the first full day.' });
     const hr = Array.from({ length: 24 }, (_, i) => t.hours[i] || 0); bars('#hours', hr.map((_, i) => i % 6 === 0 ? two(i) + ':00' : ''), hr, 'page views', { names: hr.map((_, i) => two(i) + ':00 to ' + two(i) + ':59'), fmt: num, empty: 'Hours are collected from now on.' });
@@ -123,6 +169,7 @@ export function insights({ F, db, C, D, el, say, BUILT, posts, site, saveSite, s
     if (extra) drawExtra();
   }
   function drawExtra() {
+    if (shownT) todo(shownT);
     rank('#hearts', extra.hearts, k => ((window.SAVED || {})[k] || [])[0] || (window.PATTERNS || {})[k] || k, 'No hearts from accounts yet.', null, 6);
     rank('#wants', extra.wants, k => ({ 'shelf-pdf': 'Any PDF pattern', 'shelf-kit': 'Any kit', 'shelf-merch': 'Any merch' })[k] || k.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()), 'Nobody has tapped "I\'m interested" yet.', null, 6);
     $('#people').textContent = num(extra.users) + (extra.users === 1 ? ' account' : ' accounts') + ' and ' + num(extra.mail) + (extra.mail === 1 ? ' message' : ' messages') + ', counting yours.';

@@ -64,7 +64,7 @@
   // the hero crochets itself, bottom row first
   const hero = $('#hero-fabric');
   if (hero) {
-    const rows = Fabric.decode(Mascot.rows), pal = [...Mascot.palette, '#5b2a86', '#54267d'], n = rows.length;
+    const rows = Fabric.decode(Mascot.rows), pal = [...Mascot.palette, '#8e1f2b', '#831b27'], n = rows.length;
     let timer, width = 0;
     const work = animate => {
       cancelAnimationFrame(timer);
@@ -74,7 +74,7 @@
       const C = Math.ceil(hero.width / s) + 1, R = Math.ceil(hero.height / s) + 1;
       const content = Math.min(1200, box.width - 40), right = (box.width + content) / 2 * dpr, rtl = document.documentElement.dir === 'rtl', left = (box.width - content) / 2 * dpr;
       const ox = phone ? Math.round((C - n) / 2) : Math.round(rtl ? left / s : right / s - n), oy = phone ? Math.round(24 * dpr / s) : Math.round((R - n) / 2);
-      const x = hero.getContext('2d'); x.fillStyle = '#3b1a5c'; x.fillRect(0, 0, hero.width, hero.height);
+      const x = hero.getContext('2d'); x.fillStyle = '#5c131b'; x.fillRect(0, 0, hero.width, hero.height);
       const grid = [];
       for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) { const v = rows[r - oy] && rows[r - oy][c - ox]; l.push(v == null || v < 0 ? (r % 8 < 4 ? 12 : 13) : v); } grid.push(l); }
       let r = R - 1;

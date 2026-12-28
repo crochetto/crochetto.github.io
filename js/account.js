@@ -12,6 +12,9 @@ const MSG = {
   'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for Crochetto and try again.',
   'auth/network-request-failed': 'No connection to the sign-in service. Check your internet and try again.',
+  'auth/operation-not-allowed': 'Google sign-in is not switched on yet. Please use a username or email for now.',
+  'auth/unauthorized-domain': 'Google sign-in is not switched on yet. Please use a username or email for now.',
+  'auth/account-exists-with-different-credential': 'You already have an account with this email. Sign in with your password.',
   'auth/requires-recent-login': 'For your safety, sign out, sign in again, then delete the account.'
 };
 // Fans may sign up with a username instead of an email. Firebase needs an address, so a username gets one that can never receive mail.
@@ -32,7 +35,10 @@ if (!cfg) {
 function list(el) {
   const ids = window.Store.get('saved', []), all = window.SAVED, old = window.PATTERNS; el.replaceChildren();
   if (!ids.length) { const li = document.createElement('li'); li.textContent = T('Nothing saved yet. Press the heart on a pattern to keep it here.'); el.append(li); }
-  ids.filter(i => all[i] || old[i]).forEach(i => { const [name, path] = all[i] || [old[i], 'patterns/' + i + '.html']; const li = document.createElement('li'), a = document.createElement('a'); a.href = (path.startsWith('posts/') ? UP : '') + path; a.textContent = T(name); li.append(a); el.append(li); });
+  ids.filter(i => all[i] || old[i]).forEach(i => {
+    const [name, path, pic] = all[i] || [old[i], 'patterns/' + i + '.html', 'img/' + i + '.webp'], li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), im = document.createElement('img');
+    a.href = (path.startsWith('posts/') ? UP : '') + path; im.src = /^https:/.test(pic) ? pic : UP + pic; im.alt = ''; im.loading = 'lazy'; im.width = im.height = 200; b.textContent = T(name); a.append(im, b); li.append(a); el.append(li);
+  });
 }
 function local() { list($('#saved')); }
 if (signin && cfg) local();   // hearts pressed without an account are kept on this device, so show them right away
@@ -54,32 +60,52 @@ async function start() {
   });
   if (!signin) return;
 
-  const auth = A.getAuth(app), st = $('#auth-status'), mode = { up: false };
-  const setMode = up => { mode.up = up; $('#auth-title').textContent = T(up ? 'Create your account' : 'Sign in'); $('#go').textContent = T(up ? 'Create account' : 'Sign in'); $('#swap').textContent = T(up ? 'I already have an account' : 'Create an account'); $('#pw').autocomplete = up ? 'new-password' : 'current-password'; $('#hint').hidden = !up; $('#agree-row').hidden = !up; $('#agree').required = up; st.textContent = ''; };
-  $('#swap').onclick = () => setMode(!mode.up); setMode(location.hash !== '#sign-in');
+  const auth = A.getAuth(app), st = $('#auth-status'), mode = { up: false }, keep = $('#keep'), pw = $('#pw'), mail = $('#mail'), S = window.Store;
+  // "Keep me signed in": on = this browser remembers you until you sign out, off = only until the browser is closed. The password itself is never stored here.
+  keep.checked = S.get('keep', true); let ready; const stay = () => { S.set('keep', keep.checked); if (!keep.checked) S.set('who', ''); return ready = A.setPersistence(auth, keep.checked ? A.browserLocalPersistence : A.browserSessionPersistence); }; stay().catch(() => {}); keep.onchange = () => stay().catch(() => {});
+  const setMode = (up, move) => {
+    mode.up = up; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mode === 'up') === up)); $('#auth-title').textContent = T(up ? 'Create your account' : 'Sign in to Crochetto'); $('#go').textContent = T(up ? 'Create account' : 'Sign in');
+    pw.autocomplete = up ? 'new-password' : 'current-password'; for (const x of ['#hint', '#mail-hint', '#agree-row']) $(x).hidden = !up; $('#agree').required = up; $('#forgot').hidden = up; st.textContent = ''; force(); if (move) (mail.value ? pw : mail).focus();
+  };
+  const force = () => {   // how strong a new password is
+    const v = pw.value, kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(x => x.test(v)).length, n = !v ? 0 : v.length < 10 ? 1 : v.length < 12 && kinds < 3 ? 2 : v.length < 16 && kinds < 4 ? 3 : 4;
+    $('#strength').hidden = !mode.up || !v; $('#strength').dataset.level = n; $('#strength-t').textContent = T(['', 'Too short', 'Okay', 'Good', 'Strong'][n]);
+  };
+  pw.addEventListener('input', force); document.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode === 'up', true); });
+  $('#peek').onclick = () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; $('#peek').setAttribute('aria-pressed', on); $('#peek').setAttribute('aria-label', T(on ? 'Hide password' : 'Show password')); };
+  if (keep.checked) mail.value = S.get('who', '') || ''; setMode(location.hash === '#join');
+  addEventListener('hashchange', () => { if (/^#(join|sign-in)$/.test(location.hash)) setMode(location.hash === '#join'); });
+
+  // The Google button shows itself once Google is switched on in Firebase and this address is on its list. On a test computer it always shows.
+  const box = document.querySelector('[data-google]'), ask = (p, b) => fetch('https://identitytoolkit.googleapis.com/v1/' + p + '?key=' + cfg.apiKey, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {}).then(x => x.ok ? x.json() : {});
+  if (location.hostname === 'localhost') box.hidden = false;
+  else Promise.all([ask('accounts:createAuthUri', { providerId: 'google.com', continueUri: location.origin }), ask('projects')]).then(([g, p]) => { box.hidden = !(g.authUri && (p.authorizedDomains || []).includes(location.hostname)); }).catch(() => {});
+
+  const busy = on => { $('#go').disabled = $('#google').disabled = on; $('#go').textContent = T(on ? 'One moment...' : mode.up ? 'Create account' : 'Sign in'); };
   signin.onsubmit = async e => {
-    e.preventDefault(); const typed = $('#mail').value.trim(), pw = $('#pw').value, fan = !isMail(typed), low = typed.toLowerCase(), mail = fan ? low + FAN : typed;
+    e.preventDefault(); const typed = mail.value.trim(), word = pw.value, fan = !isMail(typed), low = typed.toLowerCase(), addr = fan ? low + FAN : typed;
     if (fan && !okName(low)) return say(st, 'Usernames are 3 to 20 letters, numbers or underscores, with no spaces.');
     if (fan && mode.up && RESERVED.includes(low)) return say(st, 'That username is taken. Try another.');
-    if (mode.up && pw.length < 10) return say(st, MSG['auth/weak-password']);
-    $('#go').disabled = true;
+    if (mode.up && word.length < 10) return say(st, MSG['auth/weak-password']);
+    busy(true);
     try {
-      if (mode.up) { const c = await A.createUserWithEmailAndPassword(auth, mail, pw);
+      await ready;
+      if (mode.up) { const c = await A.createUserWithEmailAndPassword(auth, addr, word);
         if (fan) say($('#me-status'), 'Account created. Keep your password somewhere safe: without an email, we cannot reset it.', true);
         else { await A.sendEmailVerification(c.user); say($('#me-status'), 'Account created. Open the link we emailed you to confirm your address.', true); } }
-      else await A.signInWithEmailAndPassword(auth, mail, pw);
-      signin.reset();
+      else await A.signInWithEmailAndPassword(auth, addr, word);
+      S.set('who', keep.checked ? typed : ''); pw.value = ''; pw.type = 'password'; st.textContent = '';
     } catch (x) { say(st, fan && x.code === 'auth/email-already-in-use' ? 'That username is taken. Try another.' : why(x)); }
-    $('#go').disabled = false;
+    busy(false);
   };
-  $('#google').onclick = async () => { try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); } catch (x) { if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') say(st, why(x)); } };
+  $('#google').onclick = async () => { st.textContent = ''; try { const g = new A.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await A.signInWithPopup(auth, g); } catch (x) { if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') say(st, why(x)); } };
   $('#forgot').onclick = async () => {
-    const m = $('#mail').value.trim(); if (!isMail(m)) return say(st, 'Type the email address of your account first. Accounts with only a username cannot be reset.');
+    const m = mail.value.trim(); if (!isMail(m)) return say(st, 'Type the email address of your account first. Accounts with only a username cannot be reset.');
     try { await A.sendPasswordResetEmail(auth, m); } catch (x) { if (x.code === 'auth/invalid-email' || x.code === 'auth/too-many-requests') return say(st, why(x)); }
     say(st, 'If that address has an account, a reset link is on its way.', true);
   };
+  $('#resend').onclick = async () => { try { await A.sendEmailVerification(auth.currentUser); say($('#me-status'), 'Sent. Look in your inbox, and in spam too.', true); } catch (x) { say($('#me-status'), why(x)); } };
   $('#out').onclick = () => A.signOut(auth);
-  $('#delete').onclick = () => { $('#sure').hidden = false; };
   $('#really').onclick = async () => {
     const u = auth.currentUser;
     if (Date.now() - new Date(u.metadata.lastSignInTime) > 4 * 60000) return say($('#me-status'), MSG['auth/requires-recent-login']);
@@ -90,8 +116,8 @@ async function start() {
   const read = () => ({ saved: window.Store.get('saved', []).slice(0, 200), rows: window.Store.get('rows', {}) });
   addEventListener('crochetto:changed', () => { if (ref) F.setDoc(ref, read()); });
   A.onAuthStateChanged(auth, async u => {
-    $('#guest').hidden = !!u; $('#member').hidden = !u; $('#sure').hidden = true; ref = null; if (!u) return;
-    $('#who').textContent = u.displayName || u.email.replace(FAN, ''); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
+    $('#guest').hidden = !!u; $('#member').hidden = !u; ref = null; if (!u) return;
+    const nice = u.displayName || u.email.replace(FAN, ''), google = u.providerData.some(p => p.providerId === 'google.com'); $('#who').textContent = nice; $('#avatar').textContent = [...nice][0].toUpperCase(); $('#me-how').textContent = T(google ? 'Signed in with Google' : u.email.endsWith(FAN) ? 'Signed in with your username' : 'Signed in with your email'); $('#verify').hidden = google || u.emailVerified || u.email.endsWith(FAN); F.getDoc(F.doc(db, 'admins', u.uid)).then(a => { $('#desk-link').hidden = !a.exists(); }).catch(() => {}); list($('#saved'));
     try {
       ref = F.doc(db, 'users', u.uid);
       const snap = await F.getDoc(ref), mine = read(), far = snap.exists() ? snap.data() : { saved: [], rows: {} };

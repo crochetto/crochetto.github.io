@@ -9,7 +9,7 @@
   };
   window.Store = store;
 
-  if (cfg.google) $$('[data-google]').forEach(n => { n.hidden = false; });
+  if (cfg.google && !$('#signin')) $$('[data-google]').forEach(n => { n.hidden = false; });   // the account page checks for itself
 
   // the menu row scrolls sideways on tablets: keep the current page in view
   const here = $('.top nav [aria-current]'), bar = here && here.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = here.offsetLeft - bar.offsetLeft - 40;

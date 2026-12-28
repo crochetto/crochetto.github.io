@@ -26,7 +26,7 @@ for d in docs:
     slug = old[i]['slug'] if i in old else (re.sub(r'[^a-z0-9]+', '-', p['title'].lower()).strip('-')[:60].strip('-') or 'post')
     if i not in old and slug in used: slug += '-' + i[:5].lower()
     used.add(slug); media = {}
-    for m in set(re.findall(r'\(media:([\w-]{1,40})\)', p['text'])):
+    for m in sorted(set(re.findall(r'\(media:([\w-]{1,40})\)', p['text']))):
         try: media[m] = picture(val(get('media/' + m)['fields']['data']))
         except (urllib.error.HTTPError, KeyError): pass
     out.append(dict(id=i, slug=slug, title=p['title'], text=p['text'], video=p['video'] if re.fullmatch(r'[\w-]{11}', p['video'] or '') else '', cover=picture(p['cover']), at=p['at'], tag=p.get('tag') or '', sum=p.get('sum') or '', kw=p.get('kw') or '', pin=bool(p.get('pin')), rev=d['updateTime'], media=media))

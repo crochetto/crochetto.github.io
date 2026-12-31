@@ -94,7 +94,7 @@ def page(path, title, desc, body, scripts=(), img='img/share.jpg', index=True, l
 {alt if index and twin(path) else ''}{'<link rel="canonical" href="'+url+'"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">' if index else '<meta name="robots" content="noindex">' if path != 'post.html' else ''}
 <meta property="og:site_name" content="Crochetto"><meta property="og:type" content="{'article' if path.startswith(('videos/', 'patterns/', 'posts/')) else 'website'}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{OGI(img, post)}">{'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">' if not post else ''}{f'<meta property="og:video" content="https://www.youtube.com/embed/{vid}"><meta property="og:video:type" content="text/html">' if vid else ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="EK_6hRIiiXYqs9AVdZju7OQLWz2E9niYoxNu1mC6SWo">
-<meta name="theme-color" content="#8e1f2b">
+<meta name="theme-color" content="#7139be">
 <link rel="icon" type="image/png" sizes="192x192" href="{r}img/favicon.png"><link rel="apple-touch-icon" href="{r}img/icon-180.png">
 <link rel="preload" href="{r}fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{r}fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>@@HINTS@@
 <link rel="stylesheet" href="{r}css/site.css"><link rel="stylesheet" href="{r}css/brand.css">
@@ -167,8 +167,15 @@ def timed(n):   # up to four projects of one length, from different collections 
     for x in xs + xs:
         if len(out) < 4 and x not in out and (x['cols'][0] not in seen or len(seen) >= len({y['cols'][0] for y in xs})): out.append(x); seen.add(x['cols'][0])
     return out
+# Keep the home shelf in sync with published patterns, including hidden items.
+featured = []
+for prefix in ('post-peanut-the-tiny-', 'post-clover-the-strawberry-', 'post-bonnie-the-cute-', 'post-daisy-the-granny-'):
+    match = next((x for x in PROJECTS if x['key'].startswith(prefix)), None)
+    if match: featured.append(match)
+featured = (featured + [x for x in PROJECTS if x not in featured])[:4]
 page('index.html', 'Crochetto', 'Crochetto', f"""
-<section class="hero edge"><canvas id="hero-fabric" aria-hidden="true"></canvas><div class="wrap"><div class="copy"><h1>Crochet worth staying up late for</h1><p>Free patterns for toys, gifts and cozy things. Every row counted.</p><div class="row"><a class="btn brass" href="patterns.html">Choose a pattern</a><a class="btn line" href="start.html">I am new to crochet</a></div></div></div></section>
+<section class="hero edge"><div class="wrap"><img class="hero-art" src="img/violet-kitty.webp" alt="" width="1320" height="880" fetchpriority="high"><div class="copy"><div class="eyebrow">Free crochet patterns</div><h1>Crochet worth staying up late for</h1><p>Free patterns for toys, gifts and cozy things. Every row counted.</p><div class="row"><a class="btn brass" href="patterns.html">Choose a pattern</a><a class="btn line" href="start.html">I am new to crochet</a></div></div></div></section>
+<section class="wrap featured"><div class="head"><h2>What will you make today?</h2><a href="patterns.html">All patterns</a></div>{shelf_of(featured)}</section>
 <nav class="quick wrap" aria-label="All pages"><ul>{''.join(f'<li><a href="{h}">{ic(i)}<span>{t}</span></a></li>' for h, i, t in QUICK)}</ul></nav>
 <section class="band"><div class="wrap"><div class="head"><h2>Watch, read, make</h2><p>Each video has a long written guide and a free PDF.</p></div><ul class="cards">{VT}</ul></div></section>
 <section class="band yarn first-band"><div class="wrap"><h2>What do you feel like making?</h2>{blocks()}</div></section>
@@ -348,15 +355,15 @@ for p in POSTS:
 
 def shelf(k, h, i): return f'''<section class="shelf-row c-{ {'pdf': 'make-believe', 'kit': 'animals', 'merch': 'wear'}[k] }" id="{k}"><h2>{ic(i)}{h}</h2><ul class="cards products" data-shelf="{k}"></ul><p class="soon">Coming soon</p></section>'''
 page('shop.html', 'Crochetto Shop: Crochet Kits, PDF Patterns and Merch', 'Shop crochet kits with everything in the box, printable PDF patterns, and Crochetto merch with our yarn cat on it.', f'''
-<section class="page shop"><div class="wrap"><div class="shop-head"><h1>Shop</h1><nav class="picks" aria-label="Shop sections"><a href="#pdf">{ic('doc')}PDF patterns</a><a href="#kit">{ic('box')}Kits</a><a href="#merch">{ic('shirt')}Merch</a></nav></div>
-<div class="shelves">{shelf('pdf', 'PDF patterns', 'doc')}{shelf('kit', 'Kits', 'box')}{shelf('merch', 'Merch', 'shirt')}</div>
+<section class="page shop"><div class="wrap"><div class="shop-intro"><div><h1>The Crochetto shop</h1><p>Crochet kits, printable patterns and gifts for yarn lovers.</p></div><img src="img/kitty-s.webp" alt="" width="400" height="400"></div><div class="shop-head"><nav class="picks" aria-label="Shop sections"><a href="#all">All items</a><a href="#pdf">{ic('doc')}PDF patterns</a><a href="#kit">{ic('box')}Kits</a><a href="#merch">{ic('shirt')}Merch</a></nav></div>
+<div class="shelves" id="all">{shelf('pdf', 'PDF patterns', 'doc')}{shelf('kit', 'Kits', 'box')}{shelf('merch', 'Merch', 'shirt')}</div>
 <ul class="three trust"><li>{ic('lock')}<b>Secure checkout</b></li><li>{ic('bolt')}<b>PDFs arrive right away</b></li><li>{ic('chat')}<b><a href="contact.html">Ask us anything</a></b></li></ul>
 <details class="how"><summary>Delivery and payment</summary><ul><li>You pay on our shop's secure checkout page, not on this website.</li><li>PDF patterns arrive by email right after you pay.</li><li>For kits, the shipping price and time are shown before you pay.</li><li>Merch is printed for you and sent by our print partner.</li><li>Something wrong with an order? <a href="contact.html">Write to us</a> and tell us your order number.</li></ul></details></div></section>''', ('shop.js',), kw='crochet kits, crochet kit for beginners, crochet pdf patterns, crochetto shop, crochet merch, amigurumi kit')
 page('post.html', 'Crochetto post', 'A post from Crochetto.', '''
 <section class="page"><div class="wrap"><div id="post"></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="patterns.html">See all patterns</a></p></div></section>''', ('posts.js',), index=False)
 page('admin.html', 'Dashboard | Crochetto', 'Owner dashboard.', (ROOT / 'tools/admin.html').read_text().replace('icons.svg#', f'icons.svg?v={library.IV}#'), ('patterns.js', 'admin.js'), index=False, ads=False)
 _a = (ROOT / 'admin.html').read_text(); _a = re.sub(r'<header class="top">.*?(?=<main )', '<div class="top" hidden></div>', _a, flags=re.S); _a = re.sub(r'<footer>.*?</dialog>', '', _a, flags=re.S)
-(ROOT / 'admin.html').write_text(_a.replace('css/brand.css', 'css/admin.css').replace('<body>', '<body class="adm">').replace('content="#8e1f2b"', 'content="#0f1013"'))
+(ROOT / 'admin.html').write_text(_a.replace('css/brand.css', 'css/admin.css').replace('<body>', '<body class="adm">').replace('content="#7139be"', 'content="#0f1013"'))
 
 page('privacy.html', 'Privacy | Crochetto', 'What Crochetto stores, why, and how to delete it.', '''
 <section class="page"><div class="wrap text"><h1>Privacy</h1><p>Last updated 28 December 2026</p><p class="lead">You can read every pattern without an account. We do not sell personal data.</p>

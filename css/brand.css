@@ -514,3 +514,7 @@ footer{background:var(--bow-deep)}.motto{color:var(--brass)}
  .hero:has(#hero-fabric) .wrap,[dir=rtl] .hero:has(#hero-fabric) .wrap{background:none}
  .hero:has(#hero-fabric) .wrap::after{content:"";width:100%;aspect-ratio:1.5;background:url(../img/violet-kitty.webp) center/cover;mask-image:linear-gradient(transparent,black 15%)}
 }
+
+/* post pages: a link to the same pattern in another language, and room around tables */
+.story .solo a{display:inline-flex;align-items:center;min-height:44px;padding:9px 20px;border:2px solid currentColor;border-radius:999px;font-weight:600;text-decoration:none}
+.story .scroll{margin-bottom:24px}.story th,.story td{overflow-wrap:normal;word-break:normal}.story td:first-child,.story th:first-child{white-space:nowrap}.story .scroll+.note{margin-top:0}

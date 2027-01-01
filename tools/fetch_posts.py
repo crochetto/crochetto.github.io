@@ -15,6 +15,7 @@ def picture(data):
     if not f.exists(): f.write_bytes(raw)
     return 'img/posts/' + n
 old = {p['id']: p for p in json.loads((ROOT / 'tools/posts.json').read_text())['posts']} if (ROOT / 'tools/posts.json').exists() else {}
+SLUGS = {'ADtAjSkFqtDV5kWd2K95': 'golden-crochet-cardigan-arabic'}   # post ID: page address, for titles that have no Latin letters
 docs, tok = [], ''
 while True:
     r = get('posts', '&pageSize=100' + (f'&pageToken={tok}' if tok else '')); docs += r.get('documents', []); tok = r.get('nextPageToken')
@@ -23,7 +24,7 @@ now = datetime.datetime.now(datetime.timezone.utc).isoformat(); out = []; used =
 for d in docs:
     p = {k: val(v) for k, v in d['fields'].items()}; i = d['name'].split('/')[-1]
     if not re.fullmatch(r'[\w-]{1,60}', i) or p['at'][:19] > now[:19]: continue
-    slug = old[i]['slug'] if i in old else (re.sub(r'[^a-z0-9]+', '-', p['title'].lower()).strip('-')[:60].strip('-') or 'post')
+    slug = SLUGS[i] if i in SLUGS else old[i]['slug'] if i in old else (re.sub(r'[^a-z0-9]+', '-', p['title'].lower()).strip('-')[:60].strip('-') or 'pattern-' + i[:8].lower())
     if i not in old and slug in used: slug += '-' + i[:5].lower()
     used.add(slug); media = {}
     for m in sorted(set(re.findall(r'\(media:([\w-]{1,40})\)', p['text']))):

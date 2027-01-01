@@ -131,6 +131,7 @@ SUB = YT + '?sub_confirmation=1'
 VID = f'''<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list={UPLOADS}&amp;rel=0" title="Crochetto videos on YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'''
 def day(iso): d = datetime.date.fromisoformat(iso[:10]); return f'{d:%B} {d.day}, {d.year}'
 def pimg(p): return '{r}' + p['cover'] if p['cover'] else f"https://i.ytimg.com/vi/{p['video']}/hqdefault.jpg" if p['video'] else '{r}img/share.jpg'
+def is_ar(p): return bool(re.search('[\u0621-\u064a]', p['title']))
 def near(key, n=4):
     me = BYKEY.get(key); cs = me['cols'] if me else []; xs = [x for x in PROJECTS if x['key'] != key]; i = next((j for j, x in enumerate(PROJECTS) if x['key'] == key), 0)
     same = [x for x in xs if set(x['cols']) & set(cs)]; same = same[i % max(1, len(same)):] + same[:i % max(1, len(same))]; return (same + [x for x in xs if x not in same])[:n]
@@ -340,6 +341,7 @@ for p in POSTS:
     txt = markup.write(p['text'], p['media'], '\0').replace('{r}', '&#123;r}').replace('\0', '{r}'); toc = []; tag_ = 'h2' if txt.count('<h2>') > 2 else 'h3'
     def anchor(m): toc.append(m[1]); return f'<{tag_} id="s{len(toc)}">{m[1]}</{tag_}>'
     if x.get('time'): txt = re.sub(r'<p>(?:<strong>)?(?:Skill|Level):.*?</p>', '', txt, count=1)   # already shown at the top
+    txt = re.sub(r'<p>(<a href="https://crochetto\.github\.io/post\.html\?id=[^>]*>[^<]*</a>)</p>', r'<p class="solo">\1</p>', txt)   # a link to the same pattern in another language
     txt = re.sub(f'<{tag_}>(.*?)</{tag_}>', anchor, txt); full, _, rest = p['title'].partition(': '); esc = lambda t: e(t).replace('{r}', '&#123;r}')
     where = (x.get('cols') or [''])[0]; fact = ''.join(f'<div>{ic(i)}<dt>{a}</dt><dd>{esc(b)}</dd></div>' for i, a, b in (('level', 'Level', x.get('level')), ('clock', 'Time', x.get('time')), ('ruler', 'Finished size', x.get('size'))) if b)
     show = markup.player(p['video'], p['title']) if p['video'] else f'<img src="{pic}" alt="{esc(full)}" width="600" height="600">'
@@ -360,7 +362,7 @@ page('shop.html', 'Crochetto Shop: Crochet Kits, PDF Patterns and Merch', 'Shop 
 <ul class="three trust"><li>{ic('lock')}<b>Secure checkout</b></li><li>{ic('bolt')}<b>PDFs arrive right away</b></li><li>{ic('chat')}<b><a href="contact.html">Ask us anything</a></b></li></ul>
 <details class="how"><summary>Delivery and payment</summary><ul><li>You pay on our shop's secure checkout page, not on this website.</li><li>PDF patterns arrive by email right after you pay.</li><li>For kits, the shipping price and time are shown before you pay.</li><li>Merch is printed for you and sent by our print partner.</li><li>Something wrong with an order? <a href="contact.html">Write to us</a> and tell us your order number.</li></ul></details></div></section>''', ('shop.js',), kw='crochet kits, crochet kit for beginners, crochet pdf patterns, crochetto shop, crochet merch, amigurumi kit')
 page('post.html', 'Crochetto post', 'A post from Crochetto.', '''
-<section class="page"><div class="wrap"><div id="post"></div><div class="panel" id="posts-note" hidden></div><p style="margin-top:34px"><a class="btn" href="patterns.html">See all patterns</a></p></div></section>''', ('posts.js',), index=False)
+<div id="post"></div><section class="band"><div class="wrap"><div class="panel" id="posts-note" hidden></div><p><a class="btn" href="patterns.html">See all patterns</a></p></div></section>''', ('posts.js',), index=False)
 page('admin.html', 'Dashboard | Crochetto', 'Owner dashboard.', (ROOT / 'tools/admin.html').read_text().replace('icons.svg#', f'icons.svg?v={library.IV}#'), ('patterns.js', 'admin.js'), index=False, ads=False)
 _a = (ROOT / 'admin.html').read_text(); _a = re.sub(r'<header class="top">.*?(?=<main )', '<div class="top" hidden></div>', _a, flags=re.S); _a = re.sub(r'<footer>.*?</dialog>', '', _a, flags=re.S)
 (ROOT / 'admin.html').write_text(_a.replace('css/brand.css', 'css/admin.css').replace('<body>', '<body class="adm">').replace('content="#7139be"', 'content="#0f1013"'))
@@ -407,6 +409,20 @@ def make_ar(path, doc, index):
     made['ar/' + path] = hashlib.sha1(re.sub(r'\?v=\w+', '', re.search(r'<title>.*?</title>', doc)[0] + re.search(r'<main.*?</main>', doc, re.S)[0]).encode()).hexdigest()[:12]
     if index: urls.append(SITE + 'ar/' + ('' if path == 'index.html' else path))
 for _p, (_doc, _i) in list(DOCS.items()): make_ar(_p, _doc, _i)
+# the same pattern in two languages: each post links to the other one in its text
+def other_of(p): return next((q for q in POSTS if q is not p and is_ar(q) != is_ar(p) and f"post.html?id={q['id']}" in p['text']), None)
+def arabic_post(p):   # a post written in Arabic keeps its address, and gets an Arabic page around it
+    path = f"posts/{p['slug']}.html"; f = ROOT / path; doc = f.read_text()
+    doc = re.sub(r'href="\.\./([\w/-]+\.html)((?:#[\w-]+)?)"', lambda m: f'href="../ar/{m[1]}{m[2]}"' if m[1] in DOCS else m[0], doc)
+    doc = doc.replace('<html lang="en" data-root="../"', '<html lang="ar" dir="rtl" data-here="../ar/" data-root="../"').replace('fonts/caprasimo.woff2" as', 'fonts/lalezar.woff2" as').replace('fonts/hanken.woff2" as', 'fonts/readex.woff2" as')
+    doc = re.sub(r'(<script defer src="[^"]*js/)(site\.js)', r'\1ar.js?v=' + VER + r'"></script>\1\2', doc, count=1)
+    q = other_of(p); en = f"../posts/{q['slug']}.html" if q else '../patterns.html'
+    doc = re.sub(r'<div class="lang".*?</div>', lambda m: f'<div class="lang" role="group" aria-label="اللغة"><a lang="en" hreflang="en" href="{en}">English</a><span lang="ar" aria-current="true">العربية</span></div>', doc, flags=re.S)
+    own = re.search(r'(?s)<article class="guide story">(?:<figure.*?</figure>)?(.*?)</article>', doc)[1]; doc = doc.replace(own, '<hr data-own>', 1)   # the owner's own words are never translated
+    f.write_text(arabic.translate(doc, path).replace('<hr data-own>', own).replace('property="og:type"', 'property="og:locale" content="ar"><meta property="og:type"', 1))
+for _q in POSTS:
+    if is_ar(_q): arabic_post(_q)
+    elif other_of(_q): _f = ROOT / f"posts/{_q['slug']}.html"; _f.write_text(re.sub(r'(<a lang="ar" hreflang="ar" href=")[^"]*"', lambda m: f"{m[1]}../posts/{other_of(_q)['slug']}.html\"", _f.read_text(), count=1))
 (ROOT / 'posts/cards.ar.json').write_text(json.dumps({p['id']: arabic.translate(ptile(p), 'cards') for p in POSTS}, ensure_ascii=False) + '\n')
 if arabic.missing and os.environ.get('MISSING'): pathlib.Path(os.environ['MISSING']).write_text('\n'.join(arabic.missing))
 if arabic.missing: print('Not in Arabic yet, add these to tools/ar.json:', *(f'\n  {w}: {k}' for k, w in list(arabic.missing.items())[:40]))

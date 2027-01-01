@@ -31,6 +31,10 @@ def facts(text):
     out = {}; t = text.replace('**', '')
     for k, v in re.findall(r'\b(Skill|Level|Sizes?|Time): ?(.+?)(?= ?(?:\||· ?(?:Skill|Level|Sizes?|Time|Cost)\b)|\n|$)', t[:2600]):
         out.setdefault({'Skill': 'level', 'Level': 'level', 'Size': 'size', 'Sizes': 'size', 'Time': 'time'}[k], v.strip())
+    if 'level' not in out and (m := re.search(r'[Ss]kill level is (\w+)', t[:600]) or re.search(r'المستوى (متوسط|متقدم)', t[:600])): out['level'] = {'متوسط': 'intermediate', 'متقدم': 'advanced'}.get(m[1], m[1])
+    if 'size' not in out and (m := re.search(r'(?m)^\| ?(?:Size|المقاس) ?\|.*\n((?:\|.*\|\n?)+)', t)):
+        s = [r.split('|')[1].strip() for r in m[1].strip().split('\n')]; s = [x for x in s if re.search(r'\w', x)]
+        if len(s) > 1: out['size'] = f'{s[0]} to {s[-1]}'
     return out
 def level(s):
     s = s.lower()

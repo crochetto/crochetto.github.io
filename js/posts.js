@@ -84,6 +84,19 @@ export function full(p) {
   const b = el('button', { type: 'button', className: 'btn', textContent: T('Download or print') }); b.onclick = () => window.print();
   a.append(el('section', { className: 'dl' }, el('div', {}, el('h2', { textContent: T('Download details') }), el('p', { textContent: T('Keep this post. Press the button, then choose Save as PDF, or pick your printer.') })), b)); return a;
 }
+/* the same design as a finished post page, for the first hours of a new post and right after an edit */
+export function rich(p) {
+  const ar = /[\u0621-\u064a]/.test(p.title), [head, ...rest] = p.title.split(': '), ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'), any = document.querySelector('svg.ic use'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', (any ? any.getAttribute('href').split('#')[0] : UP + 'img/icons.svg') + '#' + n); s.append(u); return s; };
+  const print = el('button', { type: 'button', className: 'btn line' }, ic('print'), T('Print or save as PDF')); print.onclick = () => window.print();
+  const home = document.documentElement.dataset.here ?? document.documentElement.dataset.root ?? '', h1 = el('h1', { textContent: head }); if (rest.length) h1.append(el('small', { textContent: rest.join(': ') }));
+  const top = el('section', { className: 'tone c-wear edge' }, el('div', { className: 'wrap phead' + (p.video ? ' vid' : '') }, p.video ? player(p) : el('img', { src: cover(p), alt: head, width: 600, height: 600, style: 'aspect-ratio:1;object-fit:cover;object-position:50% 32%' }), el('div', {}, el('nav', { className: 'crumb' }, el('a', { href: home + 'patterns.html', textContent: T('All patterns') })), h1, p.sum ? el('p', { className: 'lead', textContent: p.sum }) : '', el('p', { className: 'by', textContent: when(p) }), el('div', { className: 'row no-print' }, el('a', { className: 'btn brass', href: '#make', textContent: T('Start making') }), print))));
+  const art = el('article', { className: 'guide story' }); if (p.cover && !p.video) art.append(el('figure', { className: 'pic whole' }, el('img', { src: cover(p), alt: p.title }))); art.append(write(p.text));
+  art.querySelectorAll('p').forEach(x => { const a = x.firstElementChild; if (a && x.children.length === 1 && a.nodeName === 'A' && a.textContent === x.textContent && /\/post\.html\?id=/.test(a.href)) x.className = 'solo'; });
+  const hs = [...art.querySelectorAll('h2')], side = el('aside', { className: 'no-print' }); hs.forEach((h, i) => { h.id = 's' + (i + 1); });
+  if (hs.length > 1) side.append(el('h2', { textContent: T('On this page'), style: 'font-size:1.4rem' }), el('ul', { className: 'toc' }, ...hs.map(h => el('li', {}, el('a', { href: '#' + h.id, textContent: h.textContent })))));
+  const box = document.createDocumentFragment(); box.append(top, el('section', { className: 'band', id: 'make' }, el('div', { className: 'wrap sheet story-page' }, side, art)));
+  if (ar) for (const s of box.children) { s.lang = 'ar'; s.dir = 'rtl'; } return box;
+}
 export function tile(p) {
   if (cards[p.id]) {   // built on our side by tools/build.py, never by visitors
     const li = new DOMParser().parseFromString('<ul>' + cards[p.id].replaceAll('{r}', UP) + '</ul>', 'text/html').querySelector('li'), n = document.importNode(li, true); return n;
@@ -99,7 +112,7 @@ if (self.post) (async () => {            // a post with its own page: check that
     const r = await fetch('https://firestore.googleapis.com/v1/projects/' + cfg.projectId + '/databases/(default)/documents/posts/' + self.post + '?key=' + cfg.apiKey);
     if (r.status === 404) { one.replaceChildren(el('div', { className: 'wrap page' }, el('h1', { textContent: T('This post is no longer here') }))); meta('robots', 'noindex'); return; }
     const d = await r.json(); if (!r.ok || d.updateTime === self.rev) return;
-    const p = await window.Site.get('posts/' + self.post), at = new Date(p.at); one.replaceChildren(el('div', { className: 'wrap page' }, full({ ...p, at: { toDate: () => at } }))); document.title = p.title + ' | Crochetto';
+    const p = await window.Site.get('posts/' + self.post), at = new Date(p.at); one.replaceChildren(rich({ ...p, at: { toDate: () => at } })); document.title = p.title + ' | Crochetto';
     one.querySelectorAll('.story a').forEach(a => { const h = a.getAttribute('href'); if (/^[\w/-]+\.html/.test(h)) a.setAttribute('href', '../' + h); });
   } catch { /* the saved page stays */ }
 })();
@@ -113,7 +126,7 @@ else if (list || one) (async () => {
       const id = new URLSearchParams(location.search).get('id') || ''; if (made[id]) return location.replace(UP + 'posts/' + made[id] + '.html');
       let p = null; if (/^[\w-]{1,60}$/.test(id)) try { p = fix({ ...await window.Site.get('posts/' + id), id }); } catch (e) { if (e.message !== '404') throw e; }
       if (!p || p.at.toDate() > now) return (meta('robots', 'noindex'), tell('This post is not here. It may have moved or not be out yet.'));
-      if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(full(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;
+      if (p.sum) meta('description', p.sum); if (p.kw) meta('keywords', p.kw); document.title = p.title + ' | Crochetto'; one.replaceChildren(rich(p)); if (!p.sum) meta('description', p.title + '. ' + p.text.replace(/[#*>|[\]()]/g, ' ').replace(/\s+/g, ' ').slice(0, 110).trim() + '...'); document.head.append(el('link', { rel: 'canonical', href: location.origin + location.pathname + '?id=' + p.id })); return;
     }
     const size = +list.dataset.size, more = document.querySelector('#more'), shown = new Set(); let last = null, first = true;
     const F = f => ({ fieldPath: f }), base = { from: [{ collectionId: 'posts' }], select: { fields: ['title', 'sum', 'tag', 'video', 'at', 'pin'].map(F) } };
